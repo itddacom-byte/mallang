@@ -1,0 +1,65 @@
+# 스토어 출시 체크리스트
+
+코드에 들어 있지 않고, 계정·서류·콘솔 설정이 필요한 일들입니다. 위에서부터 순서대로 진행하세요.
+
+## 1. 계정과 사업자
+
+- [ ] Apple Developer Program 가입 (연 99달러)
+- [ ] Google Play Console 개발자 등록 (1회 25달러)
+- [ ] 유료 상품(하트)을 팔려면 두 스토어에 **판매자 정보·정산 계좌·세금 정보** 등록 (한국은 사업자등록과 통신판매업 신고가 필요할 수 있으니 세무사와 확인)
+- [ ] 앱 고유 id 정하기: 지금은 `com.mallang.mallang`. 바꾸려면 Android `applicationId`, iOS Bundle Identifier, `functions/.env` 의 값을 함께 바꾸고 `flutterfire configure` 를 다시 실행
+
+## 2. 법률 문서 (스토어 심사 필수)
+
+- [ ] 서비스 이용약관, 개인정보처리방침 웹페이지 만들고 `lib/config.dart` 의 주소 바꾸기
+- [ ] 개인정보처리방침에 수집 항목(이메일, 사진, 셀카, 대화, 푸시 토큰), 보관 기간, 탈퇴 시 삭제 범위, 신고 기록 보관 이유를 적기
+- [ ] 고객센터 이메일을 `lib/config.dart` 에 넣기
+- [ ] 국내 소개팅 앱 관련 규정(청소년 보호, 위치정보 등)을 법률 전문가와 확인. 지금 앱은 위치정보를 쓰지 않음
+
+## 3. 푸시 알림
+
+- [ ] iOS: Apple Developer에서 APNs 인증 키(.p8)를 만들어 Firebase 콘솔 > 프로젝트 설정 > 클라우드 메시징에 올리기
+- [ ] Xcode에서 Runner 타깃 > Signing & Capabilities 에 **Push Notifications**, **Background Modes > Remote notifications** 추가
+
+## 4. 인앱 결제
+
+- [ ] 두 스토어에 소모성 상품 3개 만들기: `hearts_15`, `hearts_45`, `hearts_100` (가격은 직접 정하기)
+- [ ] Google Play: Play Console > 사용자 및 권한에서 Firebase 서비스 계정(`<프로젝트>@appspot.gserviceaccount.com`)에 **재무 데이터 보기, 주문 관리** 권한 주기
+- [ ] Apple: App Store Connect > 사용자 및 액세스 > 통합 > **In-App Purchase 키** 생성 후
+  ```bash
+  firebase functions:secrets:set APPLE_KEY_ID
+  firebase functions:secrets:set APPLE_ISSUER_ID
+  firebase functions:secrets:set APPLE_PRIVATE_KEY   # .p8 파일 내용
+  ```
+- [ ] `functions/.env` 파일 만들기:
+  ```
+  ANDROID_PACKAGE=com.mallang.mallang
+  IOS_BUNDLE_ID=com.mallang.mallang
+  APPLE_APP_ID=<App Store Connect의 숫자 앱 id>
+  APPLE_ENV=Sandbox
+  ```
+  출시 직전에 `APPLE_ENV=Production` 으로 바꾸고 다시 배포
+- [ ] Apple 루트 인증서를 `functions/certs/` 에 넣기 (그 폴더의 README 참고)
+- [ ] 샌드박스 계정(iOS), 라이선스 테스터(Android)로 실제 결제 → 하트 지급 확인
+
+## 5. 보안
+
+- [ ] Firebase App Check 켜기 (Android: Play Integrity, iOS: App Attest). 켠 뒤 Functions 와 Firestore 에 적용
+- [ ] Firebase 콘솔 > Authentication > 설정에서 이메일 열거 보호 켜기
+- [ ] Google Cloud 예산 알림 설정
+
+## 6. 스토어 등록 정보
+
+- [ ] 앱 아이콘 (지금은 Flutter 기본 아이콘), 스플래시 화면
+- [ ] 스크린샷 (iPhone 6.9인치, Android 휴대폰)
+- [ ] 연령 등급: 두 스토어 모두 데이팅 앱은 성인 등급으로 설문 응답
+- [ ] Google Play **데이터 보안** 양식, App Store **개인정보 라벨** 작성 (2번의 수집 항목과 같게)
+- [ ] App Store 심사용 데모 계정 2개 준비해 심사 메모에 적기 (대화 신청·채팅을 해 볼 수 있게)
+- [ ] 심사 메모에 신고·차단 위치(채팅 화면 오른쪽 위 메뉴)와 운영자 신고 처리 방식(24시간 안 검토) 적기
+
+## 7. 출시 직전 확인
+
+- [ ] 실제 기기 두 대로 가입 → 프로필 → 신청 → 수락 → 채팅 → 신고 → 탈퇴 전체 흐름
+- [ ] 푸시 알림이 앱을 닫은 상태에서도 오는지
+- [ ] 48시간 만료 환불이 실제로 도는지 (Cloud Scheduler 에 `expireRequests` 작업이 보이는지)
+- [ ] Android: `flutter build appbundle` / iOS: Xcode Archive 후 내부 테스트(TestFlight, 내부 테스트 트랙)

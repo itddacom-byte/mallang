@@ -1,0 +1,13 @@
+{
+  "name": "mallang-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "firebase emulators:exec --only auth,firestore,storage,functions --project demo-mallang \"node e2e.test.mjs\""
+  },
+  "devDependencies": {
+    "firebase": "^12.19.0",
+    "firebase-admin": "^14.7.0",
+    "firebase-tools": "^16.0.1"
+  }
+}

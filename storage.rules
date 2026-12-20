@@ -1,0 +1,20 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // 프로필 사진: 로그인한 사용자만 볼 수 있음 (사진 먼저 보는 방식)
+    match /photos/{owner}/{file} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null && request.auth.uid == owner
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp|heic)');
+      allow delete: if request.auth != null && request.auth.uid == owner;
+    }
+    // 인증 셀카: 본인이 올리기만 하고, 보는 건 운영자(콘솔)만
+    match /selfies/{owner}/{file} {
+      allow create: if request.auth != null && request.auth.uid == owner
+        && request.resource.size < 8 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow read, update, delete: if false;
+    }
+  }
+}

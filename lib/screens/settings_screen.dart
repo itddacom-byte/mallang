@@ -1,0 +1,82 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../config.dart';
+import '../data/models.dart';
+import '../data/repo.dart';
+import 'profile_edit_screen.dart';
+import 'store_screen.dart';
+import 'verification_screen.dart';
+import 'widgets.dart';
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key, required this.me, required this.wallet});
+  final Profile me;
+  final Wallet wallet;
+
+  void _push(BuildContext context, Widget page) =>
+      Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+
+  Future<void> _delete(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('정말 탈퇴할까요?'),
+        content: const Text('사진, 프로필, 대화, 남은 하트가 모두 지워지고 되돌릴 수 없어요.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('취소')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(c).colorScheme.error, minimumSize: const Size(88, 44)),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('탈퇴하기'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await Repo.instance.deleteAccount();
+    } catch (e) {
+      if (context.mounted) toast(context, friendlyError(e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return ListView(padding: const EdgeInsets.symmetric(vertical: 12), children: [
+      ListTile(
+        leading: Avatar(photos: me.photos, size: 56),
+        title: Row(children: [
+          Text('${me.nick}, ${me.age}', style: t.titleLarge),
+          if (me.verified) ...[const SizedBox(width: 6), const Icon(Icons.verified, size: 18, color: Color(0xFF1D5FA8))],
+        ]),
+        subtitle: Text('응답률 ${me.responseRate}%'),
+      ),
+      const SizedBox(height: 8),
+      ListTile(
+        leading: const Icon(Icons.favorite_outline),
+        title: const Text('하트 충전'),
+        trailing: Text('${wallet.hearts}개'),
+        onTap: () => _push(context, const StoreScreen()),
+      ),
+      ListTile(leading: const Icon(Icons.edit_outlined), title: const Text('프로필 수정'), onTap: () => _push(context, ProfileEditScreen(initial: me))),
+      ListTile(leading: const Icon(Icons.verified_user_outlined), title: const Text('셀카 인증'), onTap: () => _push(context, const VerificationScreen())),
+      const Divider(),
+      ListTile(title: const Text('이용약관'), onTap: () => launchUrl(Uri.parse(AppConfig.termsUrl))),
+      ListTile(title: const Text('개인정보처리방침'), onTap: () => launchUrl(Uri.parse(AppConfig.privacyUrl))),
+      ListTile(
+        title: const Text('고객센터'),
+        subtitle: const Text(AppConfig.supportEmail),
+        onTap: () => launchUrl(Uri.parse('mailto:${AppConfig.supportEmail}')),
+      ),
+      const Divider(),
+      ListTile(title: const Text('로그아웃'), onTap: FirebaseAuth.instance.signOut),
+      ListTile(
+        title: Text('회원 탈퇴', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+        onTap: () => _delete(context),
+      ),
+    ]);
+  }
+}

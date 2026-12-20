@@ -1,0 +1,168 @@
+// 에뮬레이터에서 보안 규칙 + 서버 함수를 실제 앱처럼 호출해 보는 종합 테스트
+// 실행: cd tests && npm test   (Java 25 이상 필요)
+import { initializeApp } from 'firebase/app';
+import { getAuth, connectAuthEmulator, createUserWithEmailAndPassword } from 'firebase/auth';
+import {
+  getFirestore, connectFirestoreEmulator, doc, setDoc, getDoc, updateDoc, addDoc, collection, serverTimestamp,
+} from 'firebase/firestore';
+import { getFunctions, connectFunctionsEmulator, httpsCallable } from 'firebase/functions';
+import { getStorage, connectStorageEmulator, ref, uploadBytes, getBytes } from 'firebase/storage';
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+
+process.env.GCLOUD_PROJECT = 'demo-mallang';
+process.env.FIRESTORE_EMULATOR_HOST ??= '127.0.0.1:8080';
+process.env.FIREBASE_AUTH_EMULATOR_HOST ??= '127.0.0.1:9099';
+const require = createRequire(new URL('../functions/package.json', import.meta.url));
+const { expireDue } = require('./lib/requests.js'); // 예약 함수 본체를 직접 실행
+const admin = require('firebase-admin/firestore');
+const adb = admin.getFirestore();
+
+const results = [];
+async function t(name, fn) {
+  try { await fn(); results.push(['ok', name]); } catch (e) { results.push(['FAIL', name, e.message]); }
+}
+const denied = async (p) => { await assert.rejects(p); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(fn, ms = 15000) {
+  const end = Date.now() + ms;
+  for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) throw new Error('timeout'); await sleep(300); }
+}
+
+let n = 0;
+async function newUser(gender, lookingFor, nick) {
+  const app = initializeApp({ projectId: 'demo-mallang', apiKey: 'demo', storageBucket: 'demo-mallang.appspot.com' }, `u${n++}`);
+  const auth = getAuth(app); connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  const db = getFirestore(app); connectFirestoreEmulator(db, '127.0.0.1', 8080);
+  const fns = getFunctions(app, 'asia-northeast3'); connectFunctionsEmulator(fns, '127.0.0.1', 5001);
+  const st = getStorage(app); connectStorageEmulator(st, '127.0.0.1', 9199);
+  const cred = await createUserWithEmailAndPassword(auth, `${nick}@test.dev`, 'password123');
+  const uid = cred.user.uid;
+  const profile = {
+    nick, age: 27, gender, lookingFor, area: '서울', job: '회사원', intro: '반가워요 잘 부탁드려요 :)',
+    question: '요즘 빠진 취미는?', photos: [`photos/${uid}/1.jpg`], tags: ['책'], updatedAt: serverTimestamp(),
+  };
+  await setDoc(doc(db, 'users', uid), profile);
+  await until(async () => (await adb.doc(`private/${uid}`).get()).get('welcomed'));
+  const call = (name, data) => httpsCallable(fns, name)(data).then((r) => r.data);
+  return { uid, db, st, call, profile };
+}
+const hearts = async (u) => (await adb.doc(`private/${u.uid}`).get()).get('hearts');
+
+const A = await newUser('m', 'f', 'aaa');
+const B = await newUser('f', 'm', 'bbb');
+const C = await newUser('m', 'f', 'ccc');
+const D = await newUser('m', 'f', 'ddd');
+
+await t('가입하면 하트 9개와 활성 상태', async () => {
+  assert.equal(await hearts(A), 9);
+  assert.equal((await adb.doc(`users/${A.uid}`).get()).get('active'), true);
+});
+await t('본인이 인증 배지를 달 수 없음', () => denied(updateDoc(doc(A.db, 'users', A.uid), { verified: true })));
+await t('본인이 응답률을 바꿀 수 없음', () => denied(updateDoc(doc(A.db, 'users', A.uid), { responseRate: 50 })));
+await t('본인이 하트를 바꿀 수 없음', () => denied(setDoc(doc(A.db, 'private', A.uid), { hearts: 999 }, { merge: true })));
+await t('만 19세 미만 프로필 거부', () => denied(updateDoc(doc(A.db, 'users', A.uid), { age: 18 })));
+await t('남의 프로필 수정 불가', () => denied(updateDoc(doc(A.db, 'users', B.uid), { nick: 'x' })));
+await t('푸시 토큰과 약관 동의 저장', () => setDoc(doc(A.db, 'private', A.uid), { fcmTokens: ['t1'], consents: { terms: true } }, { merge: true }));
+await t('대화방을 앱이 직접 만들 수 없음', () => denied(setDoc(doc(A.db, 'matches', 'x_y'), { users: [A.uid, B.uid] })));
+
+await t('한마디가 5자 미만이면 신청 거부', () => denied(A.call('sendRequest', { to: B.uid, answer: '안녕' })));
+await t('대화 신청: 하트 3개 차감', async () => {
+  await A.call('sendRequest', { to: B.uid, answer: '요즘은 러닝에 빠졌어요!' });
+  assert.equal(await hearts(A), 6);
+});
+const AB = [A.uid, B.uid].sort().join('_');
+await t('같은 상대에게 중복 신청 불가', () => denied(A.call('sendRequest', { to: B.uid, answer: '한 번 더 신청해요' })));
+await t('수락 전에는 메시지 불가', () => denied(addDoc(collection(A.db, 'matches', AB, 'messages'), { sender: A.uid, text: 'hi', sentAt: serverTimestamp() })));
+await t('신청한 사람이 스스로 수락 불가', () => denied(A.call('respondRequest', { matchId: AB, accept: true })));
+await t('제3자가 대화방을 읽을 수 없음', () => denied(getDoc(doc(C.db, 'matches', AB))));
+await t('받은 사람이 수락', async () => {
+  await B.call('respondRequest', { matchId: AB, accept: true });
+  assert.equal((await adb.doc(`matches/${AB}`).get()).get('status'), 'active');
+});
+await t('수락 후 메시지 전송, 미리보기 갱신', async () => {
+  await addDoc(collection(A.db, 'matches', AB, 'messages'), { sender: A.uid, text: '반가워요', sentAt: serverTimestamp() });
+  await until(async () => (await adb.doc(`matches/${AB}`).get()).get('lastText') === '반가워요');
+});
+await t('남의 이름으로 메시지 불가', () => denied(addDoc(collection(A.db, 'matches', AB, 'messages'), { sender: B.uid, text: 'x', sentAt: serverTimestamp() })));
+await t('제3자는 메시지 불가', () => denied(addDoc(collection(C.db, 'matches', AB, 'messages'), { sender: C.uid, text: 'x', sentAt: serverTimestamp() })));
+await t('응답한 사람의 응답률 100%', async () => assert.equal((await adb.doc(`users/${B.uid}`).get()).get('responseRate'), 100));
+
+const CB = [C.uid, B.uid].sort().join('_');
+await t('거절하면 신청자에게 하트 환불', async () => {
+  await C.call('sendRequest', { to: B.uid, answer: '저도 러닝 좋아해요' });
+  assert.equal(await hearts(C), 6);
+  await B.call('respondRequest', { matchId: CB, accept: false });
+  assert.equal(await hearts(C), 9);
+  assert.equal((await adb.doc(`matches/${CB}`).get()).get('status'), 'declined');
+});
+
+const DB = [D.uid, B.uid].sort().join('_');
+await t('48시간 지나면 만료되고 환불, 응답률 하락', async () => {
+  await D.call('sendRequest', { to: B.uid, answer: '주말에 뭐 하세요?' });
+  assert.equal(await hearts(D), 6);
+  await adb.doc(`matches/${DB}`).update({ expiresAt: admin.Timestamp.fromMillis(Date.now() - 1000) });
+  await expireDue();
+  assert.equal((await adb.doc(`matches/${DB}`).get()).get('status'), 'expired');
+  assert.equal(await hearts(D), 9);
+  assert.equal((await adb.doc(`users/${B.uid}`).get()).get('responseRate'), 67); // 3건 중 2건 응답
+});
+await t('만료된 신청은 수락 불가', () => denied(B.call('respondRequest', { matchId: DB, accept: true })));
+
+await t('하루 5회 한도', async () => {
+  await adb.doc(`private/${A.uid}`).update({ hearts: 100 });
+  const others = [];
+  for (let i = 0; i < 5; i++) others.push(await newUser('f', 'm', `f${i}`));
+  for (let i = 0; i < 4; i++) await A.call('sendRequest', { to: others[i].uid, answer: '안녕하세요 반가워요' });
+  await denied(A.call('sendRequest', { to: others[4].uid, answer: '안녕하세요 반가워요' }));
+});
+await t('하트가 부족하면 신청 불가', async () => {
+  await adb.doc(`private/${D.uid}`).update({ hearts: 2 });
+  const e = await newUser('f', 'm', 'eee');
+  await denied(D.call('sendRequest', { to: e.uid, answer: '안녕하세요 반가워요' }));
+});
+
+await t('사진: 본인 업로드, 다른 사용자 열람', async () => {
+  await uploadBytes(ref(A.st, `photos/${A.uid}/1.jpg`), new Uint8Array([1, 2, 3]), { contentType: 'image/jpeg' });
+  await getBytes(ref(B.st, `photos/${A.uid}/1.jpg`));
+});
+await t('남의 사진 폴더에 업로드 불가', () => denied(uploadBytes(ref(B.st, `photos/${A.uid}/2.jpg`), new Uint8Array([1]), { contentType: 'image/jpeg' })));
+await t('인증 셀카는 아무도 못 봄', async () => {
+  await uploadBytes(ref(A.st, `selfies/${A.uid}/s.jpg`), new Uint8Array([1]), { contentType: 'image/jpeg' });
+  await denied(getBytes(ref(B.st, `selfies/${A.uid}/s.jpg`)));
+  await denied(getBytes(ref(A.st, `selfies/${A.uid}/s.jpg`)));
+});
+await t('셀카 인증을 스스로 승인할 수 없음', () => denied(setDoc(doc(A.db, 'verifications', A.uid), { status: 'approved', path: `selfies/${A.uid}/s.jpg`, requestedAt: serverTimestamp() })));
+await t('운영자가 승인하면 인증 배지', async () => {
+  await setDoc(doc(A.db, 'verifications', A.uid), { status: 'pending', path: `selfies/${A.uid}/s.jpg`, requestedAt: serverTimestamp() });
+  await adb.doc(`verifications/${A.uid}`).update({ status: 'approved' });
+  await until(async () => (await adb.doc(`users/${A.uid}`).get()).get('verified') === true);
+});
+
+await t('신고하면 바로 차단되고 대화 종료', async () => {
+  await addDoc(collection(B.db, 'reports'), { reporter: B.uid, target: A.uid, reason: 'abuse', matchId: AB, createdAt: serverTimestamp() });
+  await until(async () => (await adb.doc(`matches/${AB}`).get()).get('status') === 'blocked');
+  await denied(addDoc(collection(A.db, 'matches', AB, 'messages'), { sender: A.uid, text: 'x', sentAt: serverTimestamp() }));
+});
+await t('차단한 사람에게는 신청 불가', async () => {
+  await adb.doc(`matches/${AB}`).delete();
+  await denied(A.call('sendRequest', { to: B.uid, answer: '다시 신청해요 ㅎㅎ' }));
+});
+await t('남의 이름으로 신고 불가', () => denied(addDoc(collection(C.db, 'reports'), { reporter: B.uid, target: A.uid, reason: 'abuse', createdAt: serverTimestamp() })));
+await t('3명에게 신고되면 둘러보기에서 숨김', async () => {
+  for (const u of [C, D]) await addDoc(collection(u.db, 'reports'), { reporter: u.uid, target: A.uid, reason: 'fake', createdAt: serverTimestamp() });
+  await until(async () => (await adb.doc(`users/${A.uid}`).get()).get('active') === false);
+});
+await t('숨김 처리된 사람은 스스로 되돌릴 수 없음', () => denied(updateDoc(doc(A.db, 'users', A.uid), { active: true })));
+
+await t('회원 탈퇴: 프로필·지갑·대화 삭제', async () => {
+  await C.call('deleteAccount', {});
+  assert.equal((await adb.doc(`users/${C.uid}`).get()).exists, false);
+  assert.equal((await adb.doc(`private/${C.uid}`).get()).exists, false);
+  assert.equal((await adb.doc(`matches/${CB}`).get()).exists, false);
+});
+
+for (const r of results) console.log(r.join(' | '));
+const failed = results.filter((r) => r[0] === 'FAIL').length;
+console.log(`\n${results.length - failed}/${results.length} 통과`);
+process.exit(failed ? 1 : 0);

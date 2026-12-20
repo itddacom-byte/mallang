@@ -1,0 +1,200 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+
+import '../config.dart';
+import 'models.dart';
+
+/// 서버 함수가 돌려준 오류를 사용자에게 보여줄 문장으로 바꿉니다.
+String friendlyError(Object e) {
+  if (e is FirebaseFunctionsException) return e.message ?? '잠시 후 다시 시도해 주세요.';
+  if (e is FirebaseException && e.code == 'permission-denied') return '권한이 없어요.';
+  return '문제가 생겼어요. 잠시 후 다시 시도해 주세요.';
+}
+
+class Repo {
+  Repo._();
+  static final Repo instance = Repo._();
+
+  final _db = FirebaseFirestore.instance;
+  final _storage = FirebaseStorage.instance;
+  final _fn = FirebaseFunctions.instanceFor(region: AppConfig.functionsRegion);
+
+  String get uid => FirebaseAuth.instance.currentUser!.uid;
+
+  DocumentReference<Map<String, dynamic>> _user(String id) => _db.collection('users').doc(id);
+  DocumentReference<Map<String, dynamic>> get _private => _db.collection('private').doc(uid);
+  CollectionReference<Map<String, dynamic>> get _matches => _db.collection('matches');
+
+  // ---------- 내 정보 ----------
+
+  Stream<Profile?> myProfile() =>
+      _user(uid).snapshots().map((s) => s.exists ? Profile.fromDoc(s) : null);
+
+  Stream<Wallet> wallet() => _private.snapshots().map((s) => Wallet.fromDoc(s, kstDay()));
+
+  Future<void> saveConsents({required bool marketing}) => _private.set({
+        'consents': {
+          'terms': true,
+          'privacy': true,
+          'adult': true,
+          'marketing': marketing,
+          'at': FieldValue.serverTimestamp(),
+        },
+      }, SetOptions(merge: true));
+
+  Future<void> saveFcmToken(String token) =>
+      _private.set({'fcmTokens': FieldValue.arrayUnion([token])}, SetOptions(merge: true));
+
+  Future<Profile?> profile(String id) async {
+    final s = await _user(id).get();
+    return s.exists ? Profile.fromDoc(s) : null;
+  }
+
+  /// 새 사진을 올리고 프로필을 저장합니다. 빠진 옛 사진은 지웁니다.
+  Future<void> saveProfile(Profile p, {required List<Object> photos}) async {
+    final paths = <String>[];
+    for (final item in photos) {
+      if (item is String) {
+        paths.add(item);
+      } else if (item is File) {
+        final path = 'photos/$uid/${DateTime.now().microsecondsSinceEpoch}.jpg';
+        await _storage.ref(path).putFile(item, SettableMetadata(contentType: 'image/jpeg'));
+        paths.add(path);
+      }
+    }
+    final old = (await _user(uid).get()).data()?['photos'] as List? ?? const [];
+    await _user(uid).set({
+      ...p.toEditableMap(),
+      'photos': paths,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+    for (final o in old) {
+      if (!paths.contains(o)) await _storage.ref(o as String).delete().catchError((_) {});
+    }
+  }
+
+  final _photoCache = <String, Uint8List>{};
+
+  /// 사진 바이트를 보안 규칙을 거쳐 받습니다 (외부로 새는 다운로드 URL을 만들지 않습니다).
+  Future<Uint8List?> photo(String path) async {
+    final hit = _photoCache[path];
+    if (hit != null) return hit;
+    try {
+      final b = await _storage.ref(path).getData(6 * 1024 * 1024);
+      if (b != null) {
+        if (_photoCache.length > 80) _photoCache.remove(_photoCache.keys.first);
+        _photoCache[path] = b;
+      }
+      return b;
+    } on FirebaseException {
+      return null;
+    }
+  }
+
+  // ---------- 셀카 인증 ----------
+
+  Stream<String?> verificationStatus() => _db
+      .collection('verifications')
+      .doc(uid)
+      .snapshots()
+      .map((s) => s.data()?['status'] as String?);
+
+  Future<void> requestVerification(File selfie) async {
+    final path = 'selfies/$uid/${DateTime.now().millisecondsSinceEpoch}.jpg';
+    await _storage.ref(path).putFile(selfie, SettableMetadata(contentType: 'image/jpeg'));
+    await _db.collection('verifications').doc(uid).set({
+      'status': 'pending',
+      'path': path,
+      'requestedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  // ---------- 둘러보기 ----------
+
+  Future<List<Profile>> discover(Profile me) async {
+    final blocked = await _private.collection('blocks').get();
+    final mine = await _matches.where('users', arrayContains: uid).get();
+    final exclude = <String>{
+      uid,
+      ...blocked.docs.map((d) => d.id),
+      for (final m in mine.docs)
+        if (m.data()['status'] != 'expired') ...List<String>.from(m.data()['users'] as List),
+    };
+    final snap = await _db
+        .collection('users')
+        .where('active', isEqualTo: true)
+        .where('gender', isEqualTo: me.lookingFor)
+        .where('lookingFor', isEqualTo: me.gender)
+        .orderBy('updatedAt', descending: true)
+        .limit(60)
+        .get();
+    return snap.docs.where((d) => !exclude.contains(d.id)).map(Profile.fromDoc).toList();
+  }
+
+  // ---------- 대화 신청 (서버 함수) ----------
+
+  Future<void> sendRequest(String to, String answer) =>
+      _fn.httpsCallable('sendRequest').call({'to': to, 'answer': answer});
+
+  Future<void> respond(String matchId, {required bool accept}) =>
+      _fn.httpsCallable('respondRequest').call({'matchId': matchId, 'accept': accept});
+
+  Stream<List<Match>> myMatches() => _matches
+      .where('users', arrayContains: uid)
+      .orderBy('lastAt', descending: true)
+      .limit(200)
+      .snapshots()
+      .map((s) => s.docs.map(Match.fromDoc).toList());
+
+  Stream<Match> match(String id) => _matches.doc(id).snapshots().map(Match.fromDoc);
+
+  // ---------- 채팅 ----------
+
+  Stream<List<Message>> messages(String matchId) => _matches
+      .doc(matchId)
+      .collection('messages')
+      .orderBy('sentAt')
+      .limitToLast(300)
+      .snapshots()
+      .map((s) => s.docs.map(Message.fromDoc).toList());
+
+  Future<void> send(String matchId, String text) => _matches.doc(matchId).collection('messages').add({
+        'sender': uid,
+        'text': text,
+        'sentAt': FieldValue.serverTimestamp(),
+      });
+
+  // ---------- 안전 ----------
+
+  Future<void> report(String target, String reason, {String? detail, String? matchId}) =>
+      _db.collection('reports').add({
+        'reporter': uid,
+        'target': target,
+        'reason': reason,
+        'detail': ?detail,
+        'matchId': ?matchId,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+  Future<void> block(String target) => _fn.httpsCallable('blockUser').call({'target': target});
+
+  /// 회원 탈퇴: 서버가 사진·프로필·대화를 지우고 계정을 삭제합니다.
+  Future<void> deleteAccount() async {
+    await _fn.httpsCallable('deleteAccount', options: HttpsCallableOptions(timeout: const Duration(minutes: 2))).call();
+    await FirebaseAuth.instance.signOut();
+  }
+
+  // ---------- 결제 ----------
+
+  Future<int> verifyPurchase({required String platform, required String productId, required String token}) async {
+    final r = await _fn
+        .httpsCallable('verifyPurchase')
+        .call({'platform': platform, 'productId': productId, 'token': token});
+    return (r.data['hearts'] as num?)?.toInt() ?? 0;
+  }
+}

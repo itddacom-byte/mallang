@@ -1,0 +1,100 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'data/models.dart';
+import 'data/repo.dart';
+import 'firebase_options.dart';
+import 'screens/consent_screen.dart';
+import 'screens/home_screen.dart';
+import 'screens/login_screen.dart';
+import 'screens/profile_edit_screen.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  runApp(const MallangApp());
+}
+
+const brand = Color(0xFFC42F45);
+const ground = Color(0xFFFBF7F4);
+const ink = Color(0xFF1F1A1C);
+const muted = Color(0xFF6B5F63);
+
+final messengerKey = GlobalKey<ScaffoldMessengerState>();
+
+class MallangApp extends StatelessWidget {
+  const MallangApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: '말랑',
+      debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: messengerKey,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: brand, primary: brand, surface: ground),
+        scaffoldBackgroundColor: ground,
+        appBarTheme: const AppBarTheme(backgroundColor: ground, centerTitle: false),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(52),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(52),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: Colors.white,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+      ),
+      home: const AuthGate(),
+    );
+  }
+}
+
+/// 로그인 → 약관 동의 → 프로필 작성 → 홈 순서로 안내합니다.
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<User?>(
+      stream: FirebaseAuth.instance.authStateChanges(),
+      builder: (context, auth) {
+        if (auth.connectionState == ConnectionState.waiting) return const _Loading();
+        if (auth.data == null) return const LoginScreen();
+        return StreamBuilder<Wallet>(
+          key: ValueKey(auth.data!.uid),
+          stream: Repo.instance.wallet(),
+          builder: (context, w) {
+            if (!w.hasData) return const _Loading();
+            if (!w.data!.consented) return const ConsentScreen();
+            return StreamBuilder<Profile?>(
+              stream: Repo.instance.myProfile(),
+              builder: (context, p) {
+                if (p.connectionState == ConnectionState.waiting) return const _Loading();
+                final me = p.data;
+                if (me == null || me.photos.isEmpty) return const ProfileEditScreen();
+                return HomeScreen(me: me, wallet: w.data!);
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _Loading extends StatelessWidget {
+  const _Loading();
+  @override
+  Widget build(BuildContext context) => const Scaffold(body: Center(child: CircularProgressIndicator()));
+}

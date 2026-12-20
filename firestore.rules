@@ -1,0 +1,87 @@
+rules_version = '2';
+// 원칙: 돈(하트), 대화 신청, 신고 처리, 배지·응답률처럼 조작되면 안 되는 값은
+// 서버(Cloud Functions)만 씁니다. 앱은 프로필, 채팅 메시지, 신고, 인증 요청만 직접 씁니다.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function str(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+
+    match /users/{uid} {
+      function serverOnly() { return ['verified', 'responseRate', 'active']; }
+      function valid(d) {
+        return d.keys().hasOnly(['nick', 'age', 'gender', 'lookingFor', 'area', 'job', 'intro', 'question',
+                                 'photos', 'tags', 'updatedAt', 'verified', 'responseRate', 'active'])
+          && str(d.nick, 1, 12)
+          && d.age is int && d.age >= 19 && d.age <= 99
+          && d.gender in ['m', 'f'] && d.lookingFor in ['m', 'f']
+          && str(d.area, 1, 30) && str(d.job, 1, 30)
+          && str(d.intro, 10, 500) && str(d.question, 1, 60)
+          && d.photos is list && d.photos.size() >= 1 && d.photos.size() <= 6;
+      }
+      allow read: if signedIn();
+      allow create: if signedIn() && me() == uid
+        && !request.resource.data.keys().hasAny(serverOnly())
+        && valid(request.resource.data);
+      allow update: if signedIn() && me() == uid
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(serverOnly())
+        && valid(request.resource.data);
+      allow delete: if false; // 탈퇴는 deleteAccount 함수로
+    }
+
+    // 본인만 보는 정보: 하트, 하루 신청 수, 응답 통계, 푸시 토큰, 약관 동의
+    match /private/{uid} {
+      function clientKeys() { return ['fcmTokens', 'consents']; }
+      allow read: if signedIn() && me() == uid;
+      allow create: if signedIn() && me() == uid && request.resource.data.keys().hasOnly(clientKeys());
+      allow update: if signedIn() && me() == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(clientKeys());
+      allow delete: if false;
+
+      match /blocks/{other} { allow read: if signedIn() && me() == uid; allow write: if false; }
+      match /ledger/{id}    { allow read: if signedIn() && me() == uid; allow write: if false; }
+    }
+
+    match /matches/{matchId} {
+      function m() { return get(/databases/$(database)/documents/matches/$(matchId)).data; }
+      allow read: if signedIn() && me() in resource.data.users;
+      allow write: if false; // 신청·수락·거절·만료·차단은 모두 서버에서
+
+      match /messages/{msgId} {
+        allow read: if signedIn() && me() in m().users;
+        allow create: if signedIn()
+          && m().status == 'active' && me() in m().users
+          && request.resource.data.keys().hasOnly(['sender', 'text', 'sentAt'])
+          && request.resource.data.sender == me()
+          && str(request.resource.data.text, 1, 1000)
+          && request.resource.data.sentAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    match /reports/{id} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['reporter', 'target', 'reason', 'detail', 'matchId', 'createdAt'])
+        && request.resource.data.reporter == me()
+        && request.resource.data.target is string && request.resource.data.target != me()
+        && request.resource.data.reason in ['abuse', 'sexual', 'scam', 'fake', 'minor', 'other']
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if false;
+    }
+
+    // 인증 셀카 요청: 본인은 '심사 대기'로만 올릴 수 있고, 승인은 운영자가 콘솔에서
+    match /verifications/{uid} {
+      allow read: if signedIn() && me() == uid;
+      allow create, update: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['status', 'path', 'requestedAt'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.path is string
+        && request.resource.data.path.matches('selfies/' + uid + '/[A-Za-z0-9_.-]+')
+        && request.resource.data.requestedAt == request.time;
+      allow delete: if false;
+    }
+
+    // purchases, moderation 등 나머지는 서버 전용
+  }
+}
