@@ -39,6 +39,12 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       });
   }
 
+  static String _today() {
+    final d = DateTime.now();
+    const w = ['월', '화', '수', '목', '금', '토', '일'];
+    return '${d.month}월 ${d.day}일 ${w[d.weekday - 1]}요일';
+  }
+
   void _reload() => setState(() {
         _idx = 0;
         _future = _load();
@@ -110,12 +116,17 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(children: [
-            Text('첫닿음', style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w900)),
-            const Spacer(),
-            Pill('하트 ${w.hearts}'),
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(_today(), style: t.labelMedium?.copyWith(color: const Color(0xFFB0773F), letterSpacing: 0.3)),
+                const SizedBox(height: 2),
+                Text('오늘의 소개', style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.6)),
+              ]),
+            ),
+            _Stat(icon: Icons.favorite, text: '${w.hearts}'),
             const SizedBox(width: 6),
-            Pill('오늘 신청 ${AppConfig.dailyLimit - w.usedToday}/${AppConfig.dailyLimit}'),
+            _Stat(icon: Icons.send_rounded, text: '${AppConfig.dailyLimit - w.usedToday}/${AppConfig.dailyLimit}'),
           ]),
           if (AppConfig.useLocation && !w.locationOn) ...[
             const SizedBox(height: 10),
@@ -166,9 +177,28 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                   Expanded(child: ProfileCard(key: ValueKey(p.uid), profile: p, km: _km[p.uid])),
                   const SizedBox(height: 12),
                   Row(children: [
-                    Expanded(child: OutlinedButton(onPressed: () => setState(() => _idx++), child: const Text('다음에'))),
+                    SizedBox.square(
+                      dimension: 56,
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size.square(56),
+                          shape: const CircleBorder(),
+                          side: const BorderSide(color: Color(0xFFD9D5CC)),
+                          backgroundColor: Colors.white,
+                        ),
+                        onPressed: () => setState(() => _idx++),
+                        child: const Icon(Icons.close_rounded, color: Color(0xFF5E6678)),
+                      ),
+                    ),
                     const SizedBox(width: 12),
-                    Expanded(flex: 2, child: FilledButton(onPressed: () => _request(p), child: const Text('한마디 건네기'))),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () => _request(p),
+                        icon: const Icon(Icons.chat_bubble_rounded, size: 18),
+                        label: const Text('한마디 건네기'),
+                      ),
+                    ),
                   ]),
                   const SizedBox(height: 6),
                   Text(
@@ -204,82 +234,150 @@ class _ProfileCardState extends State<ProfileCard> {
   Widget build(BuildContext context) {
     final p = widget.profile;
     final t = Theme.of(context).textTheme;
-    return Card(
-      color: Colors.white,
-      elevation: 2,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      child: CustomScrollView(slivers: [
-        SliverToBoxAdapter(
-          child: AspectRatio(
-            aspectRatio: 4 / 5,
-            child: Stack(fit: StackFit.expand, children: [
-              PageView.builder(
-                itemCount: p.photos.length,
-                onPageChanged: (i) => setState(() => _page = i),
-                itemBuilder: (_, i) => StoragePhoto(path: p.photos[i]),
-              ),
-              if (p.photos.length > 1)
-                Positioned(
-                  top: 8,
-                  left: 12,
-                  right: 12,
-                  child: Row(children: [
-                    for (var i = 0; i < p.photos.length; i++)
-                      Expanded(
-                        child: Container(
-                          height: 3,
-                          margin: const EdgeInsets.symmetric(horizontal: 2),
-                          decoration: BoxDecoration(
-                            color: i == _page ? Colors.white : Colors.white54,
-                            borderRadius: BorderRadius.circular(2),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(28),
+      child: ColoredBox(
+        color: Colors.white,
+        child: CustomScrollView(slivers: [
+          SliverToBoxAdapter(
+            child: AspectRatio(
+              aspectRatio: 3 / 4,
+              child: Stack(fit: StackFit.expand, children: [
+                PageView.builder(
+                  itemCount: p.photos.length,
+                  onPageChanged: (i) => setState(() => _page = i),
+                  itemBuilder: (_, i) => StoragePhoto(path: p.photos[i]),
+                ),
+                // 아래쪽을 어둡게 해서 사진 위 글씨가 잘 보이게
+                const IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: [0, .18, .55, 1],
+                        colors: [Color(0x55000000), Color(0x00000000), Color(0x00000000), Color(0xCC0E1424)],
+                      ),
+                    ),
+                  ),
+                ),
+                if (p.photos.length > 1)
+                  Positioned(
+                    top: 10,
+                    left: 14,
+                    right: 14,
+                    child: Row(children: [
+                      for (var i = 0; i < p.photos.length; i++)
+                        Expanded(
+                          child: Container(
+                            height: 3,
+                            margin: const EdgeInsets.symmetric(horizontal: 2),
+                            decoration: BoxDecoration(
+                              color: i == _page ? Colors.white : Colors.white38,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
                           ),
                         ),
-                      ),
+                    ]),
+                  ),
+                Positioned(
+                  top: 24,
+                  left: 14,
+                  right: 14,
+                  child: Row(children: [
+                    if (p.verified) const VerifiedBadge(),
+                    const Spacer(),
+                    _Glass('응답률 ${p.responseRate}%'),
                   ]),
                 ),
-              Positioned(
-                top: 20,
-                left: 12,
-                right: 12,
-                child: Row(children: [
-                  if (p.verified) const VerifiedBadge(),
-                  const Spacer(),
-                  if (widget.km != null) ...[Pill(widget.km! <= 1 ? '1km 이내' : '${widget.km}km'), const SizedBox(width: 6)],
-                  Pill('응답률 ${p.responseRate}%'),
-                ]),
+                Positioned(
+                  left: 20,
+                  right: 20,
+                  bottom: 18,
+                  child: IgnorePointer(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text.rich(
+                        TextSpan(children: [
+                          TextSpan(text: p.nick),
+                          TextSpan(text: '  ${p.age}', style: const TextStyle(fontWeight: FontWeight.w400)),
+                        ]),
+                        style: t.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: -0.5),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        [p.job, p.area, if (widget.km != null) (widget.km! <= 1 ? '1km 이내' : '${widget.km}km')].join('  ·  '),
+                        style: t.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: .88)),
+                      ),
+                    ]),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(22, 22, 22, 26),
+            sliver: SliverList.list(children: [
+              const _Label('첫 질문'),
+              Container(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1F2A44),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Text('“${p.question}”',
+                    style: t.titleMedium?.copyWith(color: Colors.white, height: 1.45, fontWeight: FontWeight.w600)),
               ),
+              const SizedBox(height: 22),
+              const _Label('소개'),
+              Text(p.intro, style: t.bodyLarge?.copyWith(height: 1.7, color: const Color(0xFF2A3245))),
+              if (p.tags.isNotEmpty) ...[
+                const SizedBox(height: 22),
+                const _Label('관심사'),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final tag in p.tags)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: const Color(0xFFE2DED6)),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Text(tag, style: t.bodyMedium?.copyWith(color: const Color(0xFF2A3245))),
+                    ),
+                ]),
+              ],
             ]),
           ),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.all(18),
-          sliver: SliverList.list(children: [
-            Text('${p.nick}, ${p.age}', style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
-            Text(
-              [p.area, p.job, if (widget.km != null) (widget.km! <= 1 ? '1km 이내' : '${widget.km}km')].join(' · '),
-              style: t.bodyMedium?.copyWith(color: const Color(0xFF5E6678)),
-            ),
-            const SizedBox(height: 12),
-            Text(p.intro, style: t.bodyLarge?.copyWith(height: 1.55)),
-            if (p.tags.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Wrap(spacing: 6, runSpacing: 6, children: [for (final tag in p.tags) Chip(label: Text('#$tag'))]),
-            ],
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: const Color(0xFFF8F7F4), borderRadius: BorderRadius.circular(12)),
-              child: Text.rich(TextSpan(children: [
-                const TextSpan(text: '첫 질문 · ', style: TextStyle(fontWeight: FontWeight.w700)),
-                TextSpan(text: p.question),
-              ])),
-            ),
-          ]),
-        ),
-      ]),
+        ]),
+      ),
     );
   }
+}
+
+/// 사진 위에 얹는 반투명 알약
+class _Glass extends StatelessWidget {
+  const _Glass(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: const Color(0x66000000),
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: Colors.white24),
+        ),
+        child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+      );
+}
+
+class _Label extends StatelessWidget {
+  const _Label(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Text(text,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFFB0773F), letterSpacing: 0.2)),
+      );
 }
 
 class _RequestSheet extends StatefulWidget {
@@ -339,4 +437,24 @@ class _RequestSheetState extends State<_RequestSheet> {
       ]),
     );
   }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({required this.icon, required this.text});
+  final IconData icon;
+  final String text;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: const Color(0xFFE8E4DC)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 14, color: const Color(0xFFE07A3F)),
+          const SizedBox(width: 5),
+          Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF1F2A44))),
+        ]),
+      );
 }

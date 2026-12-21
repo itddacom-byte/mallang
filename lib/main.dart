@@ -20,7 +20,7 @@ Future<void> main() async {
 /// 브랜드 색: 아이콘의 남색 선 + 주황 겹침
 const brand = Color(0xFF1F2A44);
 const accent = Color(0xFFE07A3F);
-const ground = Color(0xFFF8F7F4);
+const ground = Color(0xFFF6F3EE);
 const ink = Color(0xFF1A2133);
 const muted = Color(0xFF5E6678);
 
@@ -43,27 +43,66 @@ class CheotdaumApp extends StatelessWidget {
       scaffoldMessengerKey: messengerKey,
       theme: ThemeData(
         fontFamily: fontFamily,
-        colorScheme: ColorScheme.fromSeed(seedColor: brand, primary: brand, secondary: accent, tertiary: accent, surface: ground),
+        colorScheme: ColorScheme.fromSeed(seedColor: brand, primary: brand, secondary: accent, tertiary: accent, surface: ground, surfaceContainer: ground),
         scaffoldBackgroundColor: ground,
-        appBarTheme: const AppBarTheme(backgroundColor: ground, centerTitle: false),
+        appBarTheme: AppBarTheme(
+          backgroundColor: ground,
+          surfaceTintColor: Colors.transparent,
+          scrolledUnderElevation: 0,
+          elevation: 0,
+          foregroundColor: ink,
+          centerTitle: false,
+          titleTextStyle: TextStyle(
+              fontFamily: fontFamily, fontSize: 19, fontWeight: FontWeight.w800, color: ink, letterSpacing: -0.4),
+        ),
+        // 버튼은 알약 모양, 높이 56
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            minimumSize: const Size.fromHeight(56),
+            backgroundColor: brand,
+            shape: const StadiumBorder(),
+            textStyle: TextStyle(fontFamily: fontFamily, fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: -0.2),
           ),
         ),
         outlinedButtonTheme: OutlinedButtonThemeData(
           style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            minimumSize: const Size.fromHeight(56),
+            foregroundColor: ink,
+            side: const BorderSide(color: Color(0xFFD9D5CC)),
+            shape: const StadiumBorder(),
           ),
         ),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
           fillColor: Colors.white,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFE2DED6))),
+          enabledBorder:
+              OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFE2DED6))),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: brand, width: 1.5)),
         ),
+        navigationBarTheme: NavigationBarThemeData(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          indicatorColor: const Color(0xFFF3ECE3),
+          height: 68,
+          labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
+                fontFamily: fontFamily,
+                fontSize: 12,
+                fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+                color: s.contains(WidgetState.selected) ? ink : muted,
+              )),
+          iconTheme: WidgetStateProperty.resolveWith(
+              (s) => IconThemeData(color: s.contains(WidgetState.selected) ? brand : muted)),
+        ),
+        tabBarTheme: const TabBarThemeData(
+          labelColor: ink,
+          unselectedLabelColor: muted,
+          indicatorColor: accent,
+          dividerColor: Color(0xFFE8E4DC),
+        ),
+        cardTheme: const CardThemeData(color: Colors.white, elevation: 0, surfaceTintColor: Colors.transparent),
+        snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: ink),
       ),
       home: home,
     );

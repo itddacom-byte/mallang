@@ -129,7 +129,7 @@ class _Picture extends StatelessWidget {
       child: AspectRatio(
         aspectRatio: 1,
         child: DecoratedBox(
-          decoration: BoxDecoration(color: const Color(0xFFF3F4F7), borderRadius: BorderRadius.circular(36)),
+          decoration: BoxDecoration(color: const Color(0xFFF3EEE6), borderRadius: BorderRadius.circular(36)),
           child: Padding(
             padding: const EdgeInsets.all(28),
             child: switch (look) {

@@ -19,7 +19,7 @@ Future<void> main() async {
   // 넓은 화면에서도 휴대폰처럼 보이도록 가운데에 폭을 제한합니다.
   runApp(
     ColoredBox(
-      color: const Color(0xFFE9EBEF),
+      color: const Color(0xFFE9E5DE),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 440),
