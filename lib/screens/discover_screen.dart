@@ -56,7 +56,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(children: [
-            Text('말랑', style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w900)),
+            Text('만남', style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w900)),
             const Spacer(),
             Pill('하트 ${w.hearts}'),
             const SizedBox(width: 6),
