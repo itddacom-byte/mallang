@@ -155,7 +155,7 @@ class _Bubble extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.75),
         decoration: BoxDecoration(color: mine ? brand : Colors.white, borderRadius: BorderRadius.circular(18)),
-        child: Text(msg.text, style: TextStyle(color: mine ? Colors.white : const Color(0xFF1F1A1C), height: 1.4)),
+        child: Text(msg.text, style: TextStyle(color: mine ? Colors.white : const Color(0xFF1A2133), height: 1.4)),
       ),
     );
   }

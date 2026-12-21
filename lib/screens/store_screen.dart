@@ -44,7 +44,7 @@ class _StoreScreenState extends State<StoreScreen> {
               Card(
                 color: Colors.white,
                 child: ListTile(
-                  leading: const Icon(Icons.favorite, color: Color(0xFFC42F45)),
+                  leading: const Icon(Icons.favorite, color: Color(0xFFE07A3F)),
                   title: Text(p.title),
                   subtitle: Text(p.description),
                   trailing: FilledButton(

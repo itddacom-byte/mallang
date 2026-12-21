@@ -16,10 +16,12 @@ Future<void> main() async {
   runApp(const MallangApp());
 }
 
-const brand = Color(0xFFC42F45);
-const ground = Color(0xFFFBF7F4);
-const ink = Color(0xFF1F1A1C);
-const muted = Color(0xFF6B5F63);
+/// 브랜드 색: 아이콘의 남색 선 + 주황 겹침
+const brand = Color(0xFF1F2A44);
+const accent = Color(0xFFE07A3F);
+const ground = Color(0xFFF8F7F4);
+const ink = Color(0xFF1A2133);
+const muted = Color(0xFF5E6678);
 
 final messengerKey = GlobalKey<ScaffoldMessengerState>();
 
@@ -33,7 +35,7 @@ class MallangApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: messengerKey,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: brand, primary: brand, surface: ground),
+        colorScheme: ColorScheme.fromSeed(seedColor: brand, primary: brand, secondary: accent, tertiary: accent, surface: ground),
         scaffoldBackgroundColor: ground,
         appBarTheme: const AppBarTheme(backgroundColor: ground, centerTitle: false),
         filledButtonTheme: FilledButtonThemeData(

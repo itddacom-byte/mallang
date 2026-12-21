@@ -177,7 +177,7 @@ class _ProfileCardState extends State<ProfileCard> {
           padding: const EdgeInsets.all(18),
           sliver: SliverList.list(children: [
             Text('${p.nick}, ${p.age}', style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
-            Text('${p.area} · ${p.job}', style: t.bodyMedium?.copyWith(color: const Color(0xFF6B5F63))),
+            Text('${p.area} · ${p.job}', style: t.bodyMedium?.copyWith(color: const Color(0xFF5E6678))),
             const SizedBox(height: 12),
             Text(p.intro, style: t.bodyLarge?.copyWith(height: 1.55)),
             if (p.tags.isNotEmpty) ...[
@@ -187,7 +187,7 @@ class _ProfileCardState extends State<ProfileCard> {
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: const Color(0xFFFBF7F4), borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: const Color(0xFFF8F7F4), borderRadius: BorderRadius.circular(12)),
               child: Text.rich(TextSpan(children: [
                 const TextSpan(text: '첫 질문 · ', style: TextStyle(fontWeight: FontWeight.w700)),
                 TextSpan(text: p.question),

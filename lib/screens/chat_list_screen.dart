@@ -105,9 +105,9 @@ class _MatchTileState extends State<_MatchTile> {
       builder: (context, snap) {
         final p = snap.data;
         final (String status, Color bg, Color fg) = switch (m.status) {
-          MatchStatus.pending => (_left(m.expiresAt), const Color(0xFFF6E6E9), const Color(0xFF8A2234)),
-          MatchStatus.expired => ('하트 ${AppConfig.requestCost}개 환불됨', const Color(0xFFECE7E8), const Color(0xFF4A3F43)),
-          MatchStatus.declined => ('하트 ${AppConfig.requestCost}개 환불됨', const Color(0xFFECE7E8), const Color(0xFF4A3F43)),
+          MatchStatus.pending => (_left(m.expiresAt), const Color(0xFFFCEBDF), const Color(0xFF9A4418)),
+          MatchStatus.expired => ('하트 ${AppConfig.requestCost}개 환불됨', const Color(0xFFE9EBEF), const Color(0xFF4A5263)),
+          MatchStatus.declined => ('하트 ${AppConfig.requestCost}개 환불됨', const Color(0xFFE9EBEF), const Color(0xFF4A5263)),
           _ => ('', Colors.transparent, Colors.transparent),
         };
         return Card(

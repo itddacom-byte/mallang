@@ -31,7 +31,7 @@ class _StoragePhotoState extends State<StoragePhoto> {
         final b = s.data;
         if (b == null) {
           return ColoredBox(
-            color: const Color(0xFFF1E6E8),
+            color: const Color(0xFFE9EBEF),
             child: s.connectionState == ConnectionState.done
                 ? const Center(child: Icon(Icons.image_not_supported_outlined))
                 : null,
@@ -53,7 +53,7 @@ class Avatar extends StatelessWidget {
     return ClipOval(
       child: SizedBox.square(
         dimension: size,
-        child: photos.isEmpty ? const ColoredBox(color: Color(0xFFF1E6E8)) : StoragePhoto(path: photos.first),
+        child: photos.isEmpty ? const ColoredBox(color: Color(0xFFE9EBEF)) : StoragePhoto(path: photos.first),
       ),
     );
   }
@@ -76,7 +76,7 @@ class VerifiedBadge extends StatelessWidget {
 }
 
 class Pill extends StatelessWidget {
-  const Pill(this.text, {super.key, this.bg = Colors.white, this.fg = const Color(0xFF4A3F43)});
+  const Pill(this.text, {super.key, this.bg = Colors.white, this.fg = const Color(0xFF4A5263)});
   final String text;
   final Color bg;
   final Color fg;
