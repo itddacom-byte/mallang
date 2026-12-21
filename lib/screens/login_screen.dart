@@ -75,7 +75,7 @@ class _LoginScreenState extends State<LoginScreen> {
             padding: const EdgeInsets.all(24),
             children: [
               const SizedBox(height: 48),
-              Text('만남', style: t.displaySmall?.copyWith(fontWeight: FontWeight.w900)),
+              Text('첫닿음', style: t.displaySmall?.copyWith(fontWeight: FontWeight.w900)),
               const SizedBox(height: 8),
               Text('보고, 한마디 건네고, 답은 꼭 받는 소개팅', style: t.bodyLarge),
               const SizedBox(height: 40),

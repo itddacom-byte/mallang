@@ -1,6 +1,6 @@
 /// 출시 전에 반드시 실제 값으로 바꾸세요.
 class AppConfig {
-  static const appName = '만남';
+  static const appName = '첫닿음';
 
   /// 서비스 이용약관과 개인정보처리방침 웹페이지 주소 (스토어 심사 필수)
   /// `firebase deploy --only hosting` 으로 web_legal 폴더를 올린 뒤 주소를 바꾸세요.
