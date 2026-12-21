@@ -77,6 +77,13 @@ class SettingsScreen extends StatelessWidget {
         title: Text('회원 탈퇴', style: TextStyle(color: Theme.of(context).colorScheme.error)),
         onTap: () => _delete(context),
       ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+        child: Text(
+          AppConfig.businessInfo.join('\n'),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.grey.shade600, height: 1.6),
+        ),
+      ),
     ]);
   }
 }
