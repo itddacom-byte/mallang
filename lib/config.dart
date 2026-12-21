@@ -3,8 +3,9 @@ class AppConfig {
   static const appName = '말랑';
 
   /// 서비스 이용약관과 개인정보처리방침 웹페이지 주소 (스토어 심사 필수)
-  static const termsUrl = 'https://example.com/terms';
-  static const privacyUrl = 'https://example.com/privacy';
+  /// `firebase deploy --only hosting` 으로 web_legal 폴더를 올린 뒤 주소를 바꾸세요.
+  static const termsUrl = 'https://YOUR-PROJECT-ID.web.app/terms';
+  static const privacyUrl = 'https://YOUR-PROJECT-ID.web.app/privacy';
 
   /// 고객 문의 이메일 (스토어 심사에서 연락처를 요구합니다)
   static const supportEmail = 'support@example.com';

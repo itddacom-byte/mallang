@@ -3,7 +3,7 @@ include: package:flutter_lints/flutter.yaml
 analyzer:
   exclude:
     - functions/**
-    - rules_test/**
+    - tests/**
     - build/**
     - android/**
     - ios/**
