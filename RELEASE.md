@@ -5,9 +5,9 @@
 ## 1. 계정과 사업자
 
 - [ ] Apple Developer Program 가입 (연 99달러)
-- [ ] Google Play Console 개발자 등록 (1회 25달러)
+- [ ] Google Play Console 개발자 등록 (1회 25달러). 2023년 11월 이후 만든 **개인** 계정은 테스터 12명 이상이 14일 연속 참여한 비공개 테스트를 마쳐야 프로덕션 출시 신청이 열림
 - [ ] 유료 상품(하트)을 팔려면 두 스토어에 **판매자 정보·정산 계좌·세금 정보** 등록 (한국은 사업자등록과 통신판매업 신고가 필요할 수 있으니 세무사와 확인)
-- [ ] 앱 고유 id 정하기: 지금은 `com.cheotdaum.app`. 바꾸려면 Android `applicationId`, iOS Bundle Identifier, `functions/.env` 의 값을 함께 바꾸고 `flutterfire configure` 를 다시 실행
+- [x] 앱 고유 id: `com.cheotdaum.app` (스토어에 올린 뒤에는 못 바꿈). 바꾸려면 Android `applicationId`, iOS Bundle Identifier, `functions/.env` 의 값을 함께 바꾸고 `flutterfire configure` 를 다시 실행
 
 ## 2. 법률 문서 (스토어 심사 필수)
 
@@ -51,7 +51,10 @@
 
 ## 6. 스토어 등록 정보
 
-- [ ] 앱 아이콘 (지금은 Flutter 기본 아이콘), 스플래시 화면
+- [x] 앱 아이콘 (겹친 말풍선, `assets/icon/icon.svg`), 로고 (`assets/logo/`)
+- [ ] 스플래시 화면
+- [ ] 상표 "첫닿음" 글자 상표, 로고 상표 출원 (변리사)
+- [ ] 등록 문구: [STORE_LISTING.md](STORE_LISTING.md)
 - [ ] 스크린샷 (iPhone 6.9인치, Android 휴대폰)
 - [ ] 연령 등급: 두 스토어 모두 데이팅 앱은 성인 등급으로 설문 응답
 - [ ] Google Play **데이터 보안** 양식, App Store **개인정보 라벨** 작성 (2번의 수집 항목과 같게)
