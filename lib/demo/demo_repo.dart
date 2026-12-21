@@ -163,13 +163,20 @@ class DemoRepo extends Repo {
         2,
       ),
     ];
+    list.addAll([
+      ('m1', '도윤', 32, '서울 마포구', '개발자', '퇴근하면 동네 서점이나 보드게임 카페에 가요. 이야기 들어 주는 걸 좋아해요.', '요즘 가장 많이 웃었던 순간은 언제예요?', ['보드게임', '책', '요리'], true, 94, 2),
+      ('m2', '시우', 30, '경기 고양시', '물리치료사', '주말엔 호수공원에서 자전거를 타요. 건강하게 사는 게 목표예요.', '여행 가면 꼭 하는 나만의 습관이 있어요?', ['자전거', '여행', '사진'], false, 89, 2),
+      ('m3', '현우', 31, '서울 성동구', '바리스타', '성수동에서 커피를 내려요. 좋은 원두 이야기라면 밤새 할 수 있어요.', '커피 어떻게 마셔요? 아니면 커피 말고 최애 음료는?', ['커피', '음악', '러닝'], true, 97, 2),
+      ('m4', '지호', 29, '서울 관악구', '대학원생', '고양이 한 마리랑 살아요. 비 오는 날 재즈 들으면서 책 읽는 걸 좋아해요.', '강아지파예요, 고양이파예요? 이유도요!', ['고양이', '재즈', '독서'], true, 76, 2),
+    ]);
     for (final (id, nick, age, area, job, intro, q, tags, ver, rate, n) in list) {
+      final male = id.startsWith('m');
       _people[id] = Profile(
         uid: id,
         nick: nick,
         age: age,
-        gender: 'f',
-        lookingFor: 'm',
+        gender: male ? 'm' : 'f',
+        lookingFor: male ? 'f' : 'm',
         area: area,
         job: job,
         intro: intro,
@@ -180,48 +187,37 @@ class DemoRepo extends Repo {
         responseRate: rate,
       );
     }
+  }
+
+  /// 프로필을 처음 만들면, 만나고 싶은 성별에 맞춰 예시 대화·신청을 채웁니다.
+  void _seedMatches(String lookingFor) {
+    final f = lookingFor == 'f';
+    final (chat, recv1, recv2, old) = f ? ('f8', 'f6', 'f3', 'f4') : ('m3', 'm1', 'm2', 'm4');
     final now = DateTime.now();
-    // 대화 중인 상대
-    _addMatch('f8', requester: 'me', status: MatchStatus.active, at: now.subtract(const Duration(minutes: 12)));
-    _messages['f8'] = [
+    _messages[chat] = [
       _msg('me', '라떼에 시럽 없이요! 원두는 산미 있는 걸 좋아해요 :)', now.subtract(const Duration(hours: 3))),
-      _msg('f8', '오 산미파시군요! 저희 가게에 에티오피아 원두 들어왔는데 딱이에요', now.subtract(const Duration(hours: 2))),
-      _msg('me', '성수동 어디쯤이에요? 주말에 러닝하고 들르면 되겠네요', now.subtract(const Duration(minutes: 20))),
-      _msg('f8', '서울숲 근처예요. 러닝 끝나고 오시면 시원한 거 추천해 드릴게요!', now.subtract(const Duration(minutes: 12))),
+      _msg(chat, '오 산미파시군요! 가게에 에티오피아 원두 들어왔는데 딱이에요', now.subtract(const Duration(hours: 2))),
+      _msg('me', '성수동 어디쯤이에요? 주말에 산책하다 들르면 되겠네요', now.subtract(const Duration(minutes: 20))),
+      _msg(chat, '서울숲 근처예요. 오시면 시원한 거 추천해 드릴게요!', now.subtract(const Duration(minutes: 12))),
     ];
-    final last = _messages['f8']!.last;
-    _matches['f8'] = Match(
-      id: 'f8',
-      users: const ['me', 'f8'],
+    final last = _messages[chat]!.last;
+    _matches[chat] = Match(
+      id: chat,
+      users: ['me', chat],
       requester: 'me',
       status: MatchStatus.active,
       lastText: last.text,
       lastSender: last.sender,
       lastAt: last.sentAt,
     );
-    // 받은 신청
-    _addMatch(
-      'f6',
-      requester: 'f6',
-      status: MatchStatus.pending,
-      at: now.subtract(const Duration(hours: 5)),
-      text: '요즘엔 아이유 노래를 계속 듣고 있어요! 러닝할 때 들으면 좋은 노래 추천해 주실래요?',
-    );
-    _addMatch(
-      'f3',
-      requester: 'f3',
-      status: MatchStatus.pending,
-      at: now.subtract(const Duration(hours: 20)),
-      text: '저도 노래 좋아해요. 요즘은 출퇴근길에 재즈 플레이리스트만 들어요',
-    );
+    // 받은 신청: 내 첫 질문에 대한 답
+    _addMatch(recv1, requester: recv1, status: MatchStatus.pending, at: now.subtract(const Duration(hours: 5)),
+        text: '좋은 질문이에요! 저는 요즘 퇴근하고 산책하는 시간이 제일 좋아요. 프로필 보고 이야기 나눠 보고 싶었어요.');
+    _addMatch(recv2, requester: recv2, status: MatchStatus.pending, at: now.subtract(const Duration(hours: 20)),
+        text: '음 고민하다가 답해요. 주말마다 새로운 동네 구경 다니는 게 요즘 제일 재밌어요.');
     // 보낸 신청 (답이 없어 환불된 것)
-    _addMatch(
-      'f4',
-      requester: 'me',
-      status: MatchStatus.expired,
-      at: now.subtract(const Duration(days: 2)),
-      text: '저는 강아지파예요! 산책을 같이 할 수 있어서요. 고양이 두 마리 이름이 궁금해요',
-    );
+    _addMatch(old, requester: 'me', status: MatchStatus.expired, at: now.subtract(const Duration(days: 2)),
+        text: '저는 강아지파예요! 산책을 같이 할 수 있어서요. 고양이 이름이 궁금해요');
   }
 
   Message _msg(String sender, String text, DateTime at) =>
@@ -271,19 +267,52 @@ class DemoRepo extends Repo {
   // ---------- 내 정보 ----------
 
   @override
-  Stream<Profile?> myProfile() => _watch(() => _me);
+  Stream<Profile?> myProfile() => _watch(() => _hasProfile ? _me : null);
 
   @override
-  Stream<Wallet> wallet() => _watch(() => Wallet(hearts: _hearts, usedToday: _usedToday, consented: true));
+  Stream<Wallet> wallet() => _watch(() => Wallet(hearts: _hearts, usedToday: _usedToday, consented: _consented));
 
   @override
-  Future<void> saveConsents({required bool marketing}) async {}
+  Future<void> saveConsents({required bool marketing}) async {
+    _consented = true;
+    _notify();
+  }
 
   @override
   Future<void> saveFcmToken(String token) async {}
 
   @override
-  Future<void> signOut() async => throw const DemoNotice('체험판에서는 로그아웃할 수 없어요.');
+  Future<void> signOut() async {
+    _signedIn = false;
+    _notify();
+  }
+
+  // ---------- 가입·로그인 (체험판: 아무 이메일이나 통과) ----------
+
+  bool _signedIn = false, _consented = false, _hasProfile = false;
+
+  @override
+  Stream<String?> authState() => _watch(() => _signedIn ? 'me' : null);
+
+  void _checkForm(String email, String password) {
+    if (!email.contains('@')) throw const DemoNotice('이메일 형식을 확인해 주세요.');
+    if (password.length < 6) throw const DemoNotice('비밀번호는 6자 이상이어야 해요.');
+  }
+
+  @override
+  Future<void> signUp(String email, String password) async {
+    _checkForm(email, password);
+    await Future.delayed(const Duration(milliseconds: 400));
+    _signedIn = true;
+    _notify();
+  }
+
+  @override
+  Future<void> signIn(String email, String password) => signUp(email, password);
+
+  @override
+  Future<void> resetPassword(String email) async =>
+      throw const DemoNotice('체험판에서는 메일이 가지 않아요. 실제 앱에서는 비밀번호 재설정 메일이 가요.');
 
   @override
   Future<Profile?> profile(String id) async => id == 'me' ? _me : _people[id];
@@ -304,6 +333,10 @@ class DemoRepo extends Repo {
       tags: p.tags,
       verified: _me.verified,
     );
+    if (!_hasProfile) {
+      _hasProfile = true;
+      _seedMatches(p.lookingFor);
+    }
     _notify();
   }
 
@@ -355,6 +388,7 @@ class DemoRepo extends Repo {
   Future<List<Profile>> discover(Profile me) async {
     await Future.delayed(const Duration(milliseconds: 300));
     return _people.values
+        .where((p) => p.gender == me.lookingFor)
         .where((p) => !_blocked.contains(p.uid))
         .where((p) => _matches[p.uid] == null || _matches[p.uid]!.status == MatchStatus.expired)
         .toList();
@@ -433,7 +467,17 @@ class DemoRepo extends Repo {
   Future<void> block(String target) => report(target, 'block');
 
   @override
-  Future<void> deleteAccount() async => throw const DemoNotice('체험판에서는 탈퇴할 수 없어요.');
+  Future<void> deleteAccount() async {
+    // 체험판: 처음 상태로 되돌립니다.
+    _signedIn = _consented = _hasProfile = false;
+    _hearts = 9;
+    _usedToday = 0;
+    _verification = null;
+    _matches.clear();
+    _messages.clear();
+    _blocked.clear();
+    _notify();
+  }
 
   @override
   Future<int> verifyPurchase({required String platform, required String productId, required String token}) async =>

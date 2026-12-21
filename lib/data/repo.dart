@@ -40,6 +40,19 @@ class Repo {
 
   Future<void> signOut() => FirebaseAuth.instance.signOut();
 
+  // ---------- 가입·로그인 ----------
+
+  /// 로그인한 사람의 uid (로그아웃 상태면 null)
+  Stream<String?> authState() => FirebaseAuth.instance.authStateChanges().map((u) => u?.uid);
+
+  Future<void> signUp(String email, String password) =>
+      FirebaseAuth.instance.createUserWithEmailAndPassword(email: email, password: password);
+
+  Future<void> signIn(String email, String password) =>
+      FirebaseAuth.instance.signInWithEmailAndPassword(email: email, password: password);
+
+  Future<void> resetPassword(String email) => FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+
   DocumentReference<Map<String, dynamic>> _user(String id) => _db.collection('users').doc(id);
   DocumentReference<Map<String, dynamic>> get _private => _db.collection('private').doc(uid);
   CollectionReference<Map<String, dynamic>> get _matches => _db.collection('matches');

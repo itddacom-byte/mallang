@@ -34,7 +34,14 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
 
   Future<void> _addPhoto() async {
     if (Repo.instance.isDemo) {
-      toast(context, '체험판에서는 사진을 바꿀 수 없어요.');
+      // 체험판은 휴대폰 사진 대신 예시 그림을 넣습니다.
+      final base = _gender == 'm' ? 'me' : 'mef';
+      final next = ['demo/${base}_1.jpg', 'demo/${base}_2.jpg'].where((p) => !_photos.contains(p)).firstOrNull;
+      if (next == null) {
+        toast(context, '체험판에서는 예시 사진 2장까지만 넣을 수 있어요.');
+      } else {
+        setState(() => _photos.add(next));
+      }
       return;
     }
     final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1440, imageQuality: 85);

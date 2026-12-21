@@ -1,4 +1,3 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -28,10 +27,13 @@ const muted = Color(0xFF5E6678);
 final messengerKey = GlobalKey<ScaffoldMessengerState>();
 
 class CheotdaumApp extends StatelessWidget {
-  const CheotdaumApp({super.key, this.home = const AuthGate()});
+  const CheotdaumApp({super.key, this.home = const AuthGate(), this.fontFamily});
 
   /// 첫 화면. 체험판은 로그인 없이 바로 홈으로 갑니다.
   final Widget home;
+
+  /// 체험판은 한글 글꼴을 직접 싣습니다 (휴대폰 앱은 기기 글꼴 사용)
+  final String? fontFamily;
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +42,7 @@ class CheotdaumApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: messengerKey,
       theme: ThemeData(
+        fontFamily: fontFamily,
         colorScheme: ColorScheme.fromSeed(seedColor: brand, primary: brand, secondary: accent, tertiary: accent, surface: ground),
         scaffoldBackgroundColor: ground,
         appBarTheme: const AppBarTheme(backgroundColor: ground, centerTitle: false),
@@ -73,13 +76,13 @@ class AuthGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<User?>(
-      stream: FirebaseAuth.instance.authStateChanges(),
+    return StreamBuilder<String?>(
+      stream: Repo.instance.authState(),
       builder: (context, auth) {
         if (auth.connectionState == ConnectionState.waiting) return const _Loading();
         if (auth.data == null) return const _Welcome();
         return StreamBuilder<Wallet>(
-          key: ValueKey(auth.data!.uid),
+          key: ValueKey(auth.data),
           stream: Repo.instance.wallet(),
           builder: (context, w) {
             if (!w.hasData) return const _Loading();
@@ -109,11 +112,19 @@ class _Welcome extends StatefulWidget {
 
 class _WelcomeState extends State<_Welcome> {
   static const _key = 'onboarded';
-  late Future<bool> _seen = SharedPreferences.getInstance().then((p) => p.getBool(_key) ?? false);
+  bool _justOnboarded = false;
+  late Future<bool> _seen = SharedPreferences.getInstance()
+      .then((p) => p.getBool(_key) ?? false)
+      .catchError((Object _) => false); // 저장소를 못 쓰는 브라우저에서도 소개부터
 
   Future<void> _done() async {
-    (await SharedPreferences.getInstance()).setBool(_key, true);
-    setState(() => _seen = Future.value(true));
+    try {
+      (await SharedPreferences.getInstance()).setBool(_key, true);
+    } catch (_) {}
+    setState(() {
+      _justOnboarded = true;
+      _seen = Future.value(true);
+    });
   }
 
   @override
@@ -121,7 +132,8 @@ class _WelcomeState extends State<_Welcome> {
         future: _seen,
         builder: (context, s) {
           if (!s.hasData) return const _Loading();
-          return s.data! ? const LoginScreen() : OnboardingScreen(onDone: _done);
+          // 소개를 본 직후에는 가입 화면부터, 다시 찾은 사람에게는 로그인 화면부터
+          return s.data! ? LoginScreen(startWithSignUp: _justOnboarded) : OnboardingScreen(onDone: _done);
         },
       );
 }
