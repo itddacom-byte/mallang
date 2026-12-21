@@ -78,3 +78,13 @@ cd ../tests && npm install && npm test          # 에뮬레이터 종합 테스�
 - **하트 지급 내역**: `private/{uid}/ledger` 에 모든 증감 기록이 남습니다.
 
 스토어 출시 전 할 일은 [RELEASE.md](RELEASE.md) 를 보세요.
+
+## 웹 체험판
+
+서버 없이 가짜 회원 데이터로 실제 화면을 눌러 보는 버전입니다. 앱 코드는 그대로 쓰고, 데이터만 `lib/demo/demo_repo.dart` 가 메모리에서 흉내 냅니다.
+
+```bash
+tool/build_demo.sh        # build/web 에 만들어짐
+```
+
+예시 그림과 한글 글꼴은 `web/assets/demo/` 에 있어 휴대폰 앱 번들에는 들어가지 않습니다.

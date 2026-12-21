@@ -1,4 +1,3 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -72,7 +71,13 @@ class SettingsScreen extends StatelessWidget {
         onTap: () => launchUrl(Uri.parse('mailto:${AppConfig.supportEmail}')),
       ),
       const Divider(),
-      ListTile(title: const Text('로그아웃'), onTap: FirebaseAuth.instance.signOut),
+      ListTile(title: const Text('로그아웃'), onTap: () async {
+          try {
+            await Repo.instance.signOut();
+          } catch (e) {
+            if (context.mounted) toast(context, friendlyError(e));
+          }
+        }),
       ListTile(
         title: Text('회원 탈퇴', style: TextStyle(color: Theme.of(context).colorScheme.error)),
         onTap: () => _delete(context),

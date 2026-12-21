@@ -1,0 +1,444 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:material_ui/material_ui.dart';
+
+import '../config.dart';
+import '../data/models.dart';
+import '../data/repo.dart';
+import '../main.dart' show messengerKey;
+
+/// 웹 체험판용 가짜 저장소. 서버 없이 메모리 안에서만 동작합니다.
+/// 실제 앱(lib/main.dart)에서는 쓰이지 않습니다.
+class DemoRepo extends Repo {
+  DemoRepo() : super.base() {
+    _seed();
+  }
+
+  @override
+  bool get isDemo => true;
+
+  @override
+  String get uid => 'me';
+
+  final _changes = StreamController<void>.broadcast();
+  void _notify() => _changes.add(null);
+
+  Stream<T> _watch<T>(T Function() read) async* {
+    yield read();
+    await for (final _ in _changes.stream) {
+      yield read();
+    }
+  }
+
+  late Profile _me;
+  int _hearts = 9;
+  int _usedToday = 0;
+  String? _verification;
+  final _people = <String, Profile>{};
+  final _matches = <String, Match>{};
+  final _messages = <String, List<Message>>{};
+  final _blocked = <String>{};
+  int _seq = 0;
+
+  void _seed() {
+    _me = Profile(
+      uid: 'me',
+      nick: '준',
+      age: 31,
+      gender: 'm',
+      lookingFor: 'f',
+      area: '서울 성동구',
+      job: '회사원',
+      intro: '주말엔 성수동 카페를 돌아다니고, 저녁엔 러닝을 해요. 대화가 잘 통하는 사람을 만나고 싶어요.',
+      question: '요즘 제일 자주 듣는 노래는 뭐예요?',
+      photos: const ['demo/me_1.jpg', 'demo/me_2.jpg'],
+      tags: const ['러닝', '카페', '영화'],
+    );
+    final list = [
+      (
+        'f1',
+        '하린',
+        29,
+        '서울 마포구',
+        '출판 편집자',
+        '책 냄새 나는 곳을 좋아해요. 망원동 작은 서점에서 자주 시간을 보내요. 조용히 이야기 나누는 걸 좋아해요.',
+        '최근에 읽고 오래 기억에 남은 문장이 있어요?',
+        ['책', '산책', '전시'],
+        true,
+        96,
+        3,
+      ),
+      (
+        'f2',
+        '서윤',
+        27,
+        '서울 강남구',
+        '간호사',
+        '쉬는 날엔 바다를 보러 훌쩍 떠나요. 맛있는 거 먹는 걸 좋아하고 잘 웃어요.',
+        '혼자 여행 가 본 곳 중에 제일 좋았던 곳은요?',
+        ['여행', '바다', '맛집'],
+        true,
+        88,
+        2,
+      ),
+      (
+        'f3',
+        '지우',
+        31,
+        '경기 성남시',
+        'UX 디자이너',
+        '주말엔 한강에서 자전거를 타요. 새로운 동네 구경하는 걸 좋아해요.',
+        '요즘 빠져 있는 취미가 있다면?',
+        ['자전거', '디자인', '사진'],
+        false,
+        100,
+        2,
+      ),
+      (
+        'f4',
+        '민서',
+        28,
+        '서울 종로구',
+        '대학원생',
+        '고양이 두 마리랑 살아요. 비 오는 날 창가에서 책 읽는 게 행복이에요.',
+        '강아지파예요, 고양이파예요? 이유도요!',
+        ['고양이', '독서', '재즈'],
+        true,
+        74,
+        2,
+      ),
+      (
+        'f5',
+        '예린',
+        30,
+        '서울 용산구',
+        '마케터',
+        '퇴근하고 필라테스, 주말엔 캠핑. 바쁘게 사는 걸 좋아하지만 여유도 좋아해요.',
+        '완벽한 일요일 하루를 보낸다면 어떻게 보낼래요?',
+        ['캠핑', '필라테스', '와인'],
+        false,
+        92,
+        3,
+      ),
+      (
+        'f6',
+        '수아',
+        26,
+        '인천 연수구',
+        '초등 교사',
+        '아이들이랑 지내서 그런지 웃음이 많아요. 바닷가 산책을 좋아해요.',
+        '어릴 때 꿈은 뭐였어요?',
+        ['산책', '요리', '드라마'],
+        true,
+        100,
+        2,
+      ),
+      (
+        'f7',
+        '다은',
+        32,
+        '서울 송파구',
+        '회계사',
+        '석촌호수 러닝 크루에서 뛰어요. 같이 운동할 수 있는 사람이면 좋겠어요.',
+        '하루 중 가장 좋아하는 시간대는 언제예요?',
+        ['러닝', '등산', '베이킹'],
+        false,
+        81,
+        2,
+      ),
+      (
+        'f8',
+        '채원',
+        29,
+        '서울 성동구',
+        '바리스타',
+        '성수동에서 커피를 내려요. 좋은 원두 이야기라면 밤새 할 수 있어요.',
+        '커피 어떻게 마셔요? 아니면 커피 말고 최애 음료는?',
+        ['커피', '빈티지', '음악'],
+        true,
+        98,
+        2,
+      ),
+    ];
+    for (final (id, nick, age, area, job, intro, q, tags, ver, rate, n) in list) {
+      _people[id] = Profile(
+        uid: id,
+        nick: nick,
+        age: age,
+        gender: 'f',
+        lookingFor: 'm',
+        area: area,
+        job: job,
+        intro: intro,
+        question: q,
+        photos: [for (var i = 1; i <= n; i++) 'demo/${id}_$i.jpg'],
+        tags: tags,
+        verified: ver,
+        responseRate: rate,
+      );
+    }
+    final now = DateTime.now();
+    // 대화 중인 상대
+    _addMatch('f8', requester: 'me', status: MatchStatus.active, at: now.subtract(const Duration(minutes: 12)));
+    _messages['f8'] = [
+      _msg('me', '라떼에 시럽 없이요! 원두는 산미 있는 걸 좋아해요 :)', now.subtract(const Duration(hours: 3))),
+      _msg('f8', '오 산미파시군요! 저희 가게에 에티오피아 원두 들어왔는데 딱이에요', now.subtract(const Duration(hours: 2))),
+      _msg('me', '성수동 어디쯤이에요? 주말에 러닝하고 들르면 되겠네요', now.subtract(const Duration(minutes: 20))),
+      _msg('f8', '서울숲 근처예요. 러닝 끝나고 오시면 시원한 거 추천해 드릴게요!', now.subtract(const Duration(minutes: 12))),
+    ];
+    final last = _messages['f8']!.last;
+    _matches['f8'] = Match(
+      id: 'f8',
+      users: const ['me', 'f8'],
+      requester: 'me',
+      status: MatchStatus.active,
+      lastText: last.text,
+      lastSender: last.sender,
+      lastAt: last.sentAt,
+    );
+    // 받은 신청
+    _addMatch(
+      'f6',
+      requester: 'f6',
+      status: MatchStatus.pending,
+      at: now.subtract(const Duration(hours: 5)),
+      text: '요즘엔 아이유 노래를 계속 듣고 있어요! 러닝할 때 들으면 좋은 노래 추천해 주실래요?',
+    );
+    _addMatch(
+      'f3',
+      requester: 'f3',
+      status: MatchStatus.pending,
+      at: now.subtract(const Duration(hours: 20)),
+      text: '저도 노래 좋아해요. 요즘은 출퇴근길에 재즈 플레이리스트만 들어요',
+    );
+    // 보낸 신청 (답이 없어 환불된 것)
+    _addMatch(
+      'f4',
+      requester: 'me',
+      status: MatchStatus.expired,
+      at: now.subtract(const Duration(days: 2)),
+      text: '저는 강아지파예요! 산책을 같이 할 수 있어서요. 고양이 두 마리 이름이 궁금해요',
+    );
+  }
+
+  Message _msg(String sender, String text, DateTime at) =>
+      Message(id: 'm${_seq++}', sender: sender, text: text, sentAt: at);
+
+  void _addMatch(
+    String other, {
+    required String requester,
+    required MatchStatus status,
+    required DateTime at,
+    String? text,
+  }) {
+    final m = Match(
+      id: other,
+      users: ['me', other],
+      requester: requester,
+      status: status,
+      lastText: text ?? '',
+      lastSender: requester,
+      lastAt: at,
+      expiresAt: status == MatchStatus.pending ? at.add(const Duration(hours: AppConfig.expireHours)) : null,
+    );
+    _matches[other] = m;
+    if (text != null) _messages[other] = [_msg(requester, text, at)];
+  }
+
+  void _update(String id, {MatchStatus? status, String? lastText, String? lastSender}) {
+    final o = _matches[id]!;
+    _matches[id] = Match(
+      id: o.id,
+      users: o.users,
+      requester: o.requester,
+      status: status ?? o.status,
+      lastText: lastText ?? o.lastText,
+      lastSender: lastSender ?? o.lastSender,
+      lastAt: lastText != null ? DateTime.now() : o.lastAt,
+      expiresAt: (status ?? o.status) == MatchStatus.pending ? o.expiresAt : null,
+    );
+  }
+
+  void _say(String matchId, String sender, String text) {
+    (_messages[matchId] ??= []).add(_msg(sender, text, DateTime.now()));
+    _update(matchId, lastText: text, lastSender: sender);
+    _notify();
+  }
+
+  // ---------- 내 정보 ----------
+
+  @override
+  Stream<Profile?> myProfile() => _watch(() => _me);
+
+  @override
+  Stream<Wallet> wallet() => _watch(() => Wallet(hearts: _hearts, usedToday: _usedToday, consented: true));
+
+  @override
+  Future<void> saveConsents({required bool marketing}) async {}
+
+  @override
+  Future<void> saveFcmToken(String token) async {}
+
+  @override
+  Future<void> signOut() async => throw const DemoNotice('체험판에서는 로그아웃할 수 없어요.');
+
+  @override
+  Future<Profile?> profile(String id) async => id == 'me' ? _me : _people[id];
+
+  @override
+  Future<void> saveProfile(Profile p, {required List<Object> photos}) async {
+    _me = Profile(
+      uid: 'me',
+      nick: p.nick,
+      age: p.age,
+      gender: p.gender,
+      lookingFor: p.lookingFor,
+      area: p.area,
+      job: p.job,
+      intro: p.intro,
+      question: p.question,
+      photos: photos.whereType<String>().toList(),
+      tags: p.tags,
+      verified: _me.verified,
+    );
+    _notify();
+  }
+
+  final _photoCache = <String, Uint8List>{};
+
+  @override
+  Future<Uint8List?> photo(String path) async {
+    final hit = _photoCache[path];
+    if (hit != null) return hit;
+    // 웹에서는 build/web/assets/<path> 를 바로 받아옵니다 (web/assets/demo 폴더, 앱 번들에는 들어가지 않음)
+    final data = await rootBundle.load(path);
+    return _photoCache[path] = data.buffer.asUint8List();
+  }
+
+  // ---------- 셀카 인증 ----------
+
+  @override
+  Stream<String?> verificationStatus() => _watch(() => _verification);
+
+  @override
+  Future<void> requestVerification(File? selfie) async {
+    _verification = 'pending';
+    _notify();
+    showSnack('체험판이라 카메라 대신 바로 심사 요청을 보냈어요. 5초 뒤에 승인돼요.');
+    Future.delayed(const Duration(seconds: 5), () {
+      _verification = 'approved';
+      _me = Profile(
+        uid: 'me',
+        nick: _me.nick,
+        age: _me.age,
+        gender: _me.gender,
+        lookingFor: _me.lookingFor,
+        area: _me.area,
+        job: _me.job,
+        intro: _me.intro,
+        question: _me.question,
+        photos: _me.photos,
+        tags: _me.tags,
+        verified: true,
+      );
+      _notify();
+      showSnack('셀카 인증이 완료됐어요. 프로필에 인증 배지가 붙었어요.');
+    });
+  }
+
+  // ---------- 둘러보기 ----------
+
+  @override
+  Future<List<Profile>> discover(Profile me) async {
+    await Future.delayed(const Duration(milliseconds: 300));
+    return _people.values
+        .where((p) => !_blocked.contains(p.uid))
+        .where((p) => _matches[p.uid] == null || _matches[p.uid]!.status == MatchStatus.expired)
+        .toList();
+  }
+
+  // ---------- 대화 신청 ----------
+
+  @override
+  Future<void> sendRequest(String to, String answer) async {
+    if (_usedToday >= AppConfig.dailyLimit) throw const DemoNotice('오늘 신청 횟수를 모두 썼어요.');
+    if (_hearts < AppConfig.requestCost) throw const DemoNotice('하트가 부족해요.');
+    _hearts -= AppConfig.requestCost;
+    _usedToday++;
+    _addMatch(to, requester: 'me', status: MatchStatus.pending, at: DateTime.now(), text: answer);
+    _notify();
+    final who = _people[to]!;
+    // 체험판에서는 상대가 6초 뒤에 수락하고 먼저 인사를 건넵니다.
+    Future.delayed(const Duration(seconds: 6), () {
+      if (_matches[to]?.status != MatchStatus.pending) return;
+      _update(to, status: MatchStatus.active);
+      _say(to, to, '한마디 잘 받았어요! 답이 마음에 들어서 수락했어요 ${_replies[to.hashCode % _replies.length]}');
+      showSnack('${who.nick}님이 대화를 수락했어요. 채팅 탭에서 확인해 보세요.');
+    });
+  }
+
+  static const _replies = ['오늘 하루는 어땠어요?', '주말엔 주로 뭐 하면서 보내요?', '프로필 사진 분위기 좋던데 어디서 찍었어요?'];
+
+  @override
+  Future<void> respond(String matchId, {required bool accept}) async {
+    if (accept) {
+      _update(matchId, status: MatchStatus.active);
+      _say(matchId, matchId, '수락해 줘서 고마워요! 반가워요');
+    } else {
+      _update(matchId, status: MatchStatus.declined);
+      _notify();
+    }
+  }
+
+  @override
+  Stream<List<Match>> myMatches() => _watch(() {
+    final l = _matches.values.toList();
+    l.sort((a, b) => (b.lastAt ?? DateTime(0)).compareTo(a.lastAt ?? DateTime(0)));
+    return l;
+  });
+
+  @override
+  Stream<Match> match(String id) => _watch(() => _matches[id]!);
+
+  // ---------- 채팅 ----------
+
+  @override
+  Stream<List<Message>> messages(String matchId) => _watch(() => List.of(_messages[matchId] ?? const []));
+
+  static const _chatReplies = ['맞아요 ㅎㅎ 저도 그렇게 생각해요!', '오 그거 좋네요. 더 얘기해 주세요!', '헉 진짜요? 신기하다', '그럼 다음에 같이 가 봐요!'];
+  int _replyIdx = 0;
+
+  @override
+  Future<void> send(String matchId, String text) async {
+    _say(matchId, 'me', text);
+    Future.delayed(const Duration(seconds: 2), () {
+      if (_matches[matchId]?.status != MatchStatus.active) return;
+      _say(matchId, matchId, _chatReplies[_replyIdx++ % _chatReplies.length]);
+    });
+  }
+
+  // ---------- 안전 ----------
+
+  @override
+  Future<void> report(String target, String reason, {String? detail, String? matchId}) async {
+    _blocked.add(target);
+    if (_matches.containsKey(target)) _update(target, status: MatchStatus.blocked);
+    _notify();
+  }
+
+  @override
+  Future<void> block(String target) => report(target, 'block');
+
+  @override
+  Future<void> deleteAccount() async => throw const DemoNotice('체험판에서는 탈퇴할 수 없어요.');
+
+  @override
+  Future<int> verifyPurchase({required String platform, required String productId, required String token}) async =>
+      throw const DemoNotice('체험판에서는 결제가 되지 않아요.');
+}
+
+/// 체험판 안내용: 화면 아래에 짧게 띄웁니다.
+void showSnack(String m) => messengerKey.currentState?.showSnackBar(SnackBar(content: Text(m)));

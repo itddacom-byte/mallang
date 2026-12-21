@@ -17,6 +17,12 @@ class HeartStore {
   StreamSubscription<List<PurchaseDetails>>? _sub;
 
   Future<List<ProductDetails>> load() async {
+    if (Repo.instance.isDemo) {
+      return [
+        for (final (id, n, price, raw) in [('hearts_15', 15, '₩3,300', 3300.0), ('hearts_45', 45, '₩8,800', 8800.0), ('hearts_100', 100, '₩16,500', 16500.0)])
+          ProductDetails(id: id, title: '하트 $n개', description: '대화 신청 ${n ~/ 3}번', price: price, rawPrice: raw, currencyCode: 'KRW'),
+      ];
+    }
     if (!await _iap.isAvailable()) return const [];
     _sub ??= _iap.purchaseStream.listen(_onPurchases, onError: (_) => onResult('결제 중 문제가 생겼어요.'));
     final res = await _iap.queryProductDetails(heartProducts);
@@ -24,8 +30,13 @@ class HeartStore {
     return list;
   }
 
-  Future<void> buy(ProductDetails p) =>
-      _iap.buyConsumable(purchaseParam: PurchaseParam(productDetails: p), autoConsume: false);
+  Future<void> buy(ProductDetails p) async {
+    if (Repo.instance.isDemo) {
+      onResult('체험판에서는 실제 결제가 되지 않아요. 출시 버전에서는 스토어 결제 창이 떠요.');
+      return;
+    }
+    await _iap.buyConsumable(purchaseParam: PurchaseParam(productDetails: p), autoConsume: false);
+  }
 
   Future<void> _onPurchases(List<PurchaseDetails> list) async {
     for (final p in list) {

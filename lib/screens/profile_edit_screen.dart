@@ -33,6 +33,10 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   bool _busy = false;
 
   Future<void> _addPhoto() async {
+    if (Repo.instance.isDemo) {
+      toast(context, '체험판에서는 사진을 바꿀 수 없어요.');
+      return;
+    }
     final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1440, imageQuality: 85);
     if (x != null) setState(() => _photos.add(File(x.path)));
   }

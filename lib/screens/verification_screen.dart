@@ -17,6 +17,10 @@ class _VerificationScreenState extends State<VerificationScreen> {
   bool _busy = false;
 
   Future<void> _shoot() async {
+    if (Repo.instance.isDemo) {
+      await Repo.instance.requestVerification(null);
+      return;
+    }
     final x = await ImagePicker().pickImage(
       source: ImageSource.camera, // 갤러리 사진은 받지 않습니다
       preferredCameraDevice: CameraDevice.front,

@@ -62,7 +62,7 @@ class _List extends StatelessWidget {
     return ListView.builder(
       padding: const EdgeInsets.all(12),
       itemCount: items.length,
-      itemBuilder: (_, i) => _MatchTile(match: items[i], incoming: incoming),
+      itemBuilder: (_, i) => _MatchTile(key: ValueKey(items[i].id), match: items[i], incoming: incoming),
     );
   }
 }
@@ -75,7 +75,7 @@ String _left(DateTime? until) {
 }
 
 class _MatchTile extends StatefulWidget {
-  const _MatchTile({required this.match, required this.incoming});
+  const _MatchTile({super.key, required this.match, required this.incoming});
   final Match match;
   final bool incoming;
   @override
@@ -139,7 +139,7 @@ class _MatchTileState extends State<_MatchTile> {
                 Row(children: [
                   Expanded(child: OutlinedButton(onPressed: _busy ? null : () => _respond(false), child: const Text('정중히 거절'))),
                   const SizedBox(width: 8),
-                  Expanded(child: FilledButton(onPressed: _busy ? null : () => _respond(true), child: const Text('수락하고 대화하기'))),
+                  Expanded(child: FilledButton(onPressed: _busy ? null : () => _respond(true), child: const Text('수락하기'))),
                 ]),
               ],
             ]),

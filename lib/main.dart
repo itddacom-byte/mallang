@@ -26,7 +26,10 @@ const muted = Color(0xFF5E6678);
 final messengerKey = GlobalKey<ScaffoldMessengerState>();
 
 class CheotdaumApp extends StatelessWidget {
-  const CheotdaumApp({super.key});
+  const CheotdaumApp({super.key, this.home = const AuthGate()});
+
+  /// 첫 화면. 체험판은 로그인 없이 바로 홈으로 갑니다.
+  final Widget home;
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +60,7 @@ class CheotdaumApp extends StatelessWidget {
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
         ),
       ),
-      home: const AuthGate(),
+      home: home,
     );
   }
 }

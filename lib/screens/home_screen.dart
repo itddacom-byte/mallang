@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
+import '../data/repo.dart';
 import '../main.dart' show messengerKey;
 import '../services/push.dart';
 import 'chat_list_screen.dart';
@@ -22,7 +23,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    Push.start(messengerKey);
+    if (!Repo.instance.isDemo) Push.start(messengerKey);
   }
 
   @override

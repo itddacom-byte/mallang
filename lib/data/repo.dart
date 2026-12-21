@@ -11,20 +11,34 @@ import 'models.dart';
 
 /// 서버 함수가 돌려준 오류를 사용자에게 보여줄 문장으로 바꿉니다.
 String friendlyError(Object e) {
+  if (e is DemoNotice) return e.message;
   if (e is FirebaseFunctionsException) return e.message ?? '잠시 후 다시 시도해 주세요.';
   if (e is FirebaseException && e.code == 'permission-denied') return '권한이 없어요.';
   return '문제가 생겼어요. 잠시 후 다시 시도해 주세요.';
 }
 
-class Repo {
-  Repo._();
-  static final Repo instance = Repo._();
+/// 체험판에서 막힌 기능을 알릴 때 씁니다.
+class DemoNotice implements Exception {
+  const DemoNotice(this.message);
+  final String message;
+}
 
-  final _db = FirebaseFirestore.instance;
-  final _storage = FirebaseStorage.instance;
-  final _fn = FirebaseFunctions.instanceFor(region: AppConfig.functionsRegion);
+class Repo {
+  Repo.base();
+
+  /// 체험판(lib/main_demo.dart)은 이 값을 가짜 데이터 저장소로 바꿉니다.
+  static Repo instance = Repo.base();
+
+  /// 가짜 데이터로 도는 웹 체험판인지
+  bool get isDemo => false;
+
+  late final _db = FirebaseFirestore.instance;
+  late final _storage = FirebaseStorage.instance;
+  late final _fn = FirebaseFunctions.instanceFor(region: AppConfig.functionsRegion);
 
   String get uid => FirebaseAuth.instance.currentUser!.uid;
+
+  Future<void> signOut() => FirebaseAuth.instance.signOut();
 
   DocumentReference<Map<String, dynamic>> _user(String id) => _db.collection('users').doc(id);
   DocumentReference<Map<String, dynamic>> get _private => _db.collection('private').doc(uid);
@@ -104,9 +118,9 @@ class Repo {
       .snapshots()
       .map((s) => s.data()?['status'] as String?);
 
-  Future<void> requestVerification(File selfie) async {
+  Future<void> requestVerification(File? selfie) async {
     final path = 'selfies/$uid/${DateTime.now().millisecondsSinceEpoch}.jpg';
-    await _storage.ref(path).putFile(selfie, SettableMetadata(contentType: 'image/jpeg'));
+    await _storage.ref(path).putFile(selfie!, SettableMetadata(contentType: 'image/jpeg'));
     await _db.collection('verifications').doc(uid).set({
       'status': 'pending',
       'path': path,
