@@ -18,7 +18,8 @@ service cloud.firestore {
           && d.gender in ['m', 'f'] && d.lookingFor in ['m', 'f']
           && str(d.area, 1, 30) && str(d.job, 1, 30)
           && str(d.intro, 10, 500) && str(d.question, 1, 60)
-          && d.photos is list && d.photos.size() >= 1 && d.photos.size() <= 6;
+          && d.photos is list && d.photos.size() >= 1 && d.photos.size() <= 6
+          && (!('tags' in d) || (d.tags is list && d.tags.size() <= 5));
       }
       allow read: if signedIn();
       allow create: if signedIn() && me() == uid

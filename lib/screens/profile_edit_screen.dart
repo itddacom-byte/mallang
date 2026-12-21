@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
+import '../data/presets.dart';
 import '../data/repo.dart';
 import 'widgets.dart';
 
@@ -24,8 +25,11 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   late final _area = TextEditingController(text: widget.initial?.area);
   late final _job = TextEditingController(text: widget.initial?.job);
   late final _intro = TextEditingController(text: widget.initial?.intro);
-  late final _tags = TextEditingController(text: widget.initial?.tags.join(', '));
+  late final _tags = <String>{...?widget.initial?.tags};
   late final _question = TextEditingController(text: widget.initial?.question);
+  /// 추천 질문 중 하나를 골랐으면 그 문장, 직접 쓰기면 null
+  late String? _preset = questionPresets.contains(widget.initial?.question) ? widget.initial!.question : null;
+  late bool _customQuestion = widget.initial != null && _preset == null;
   late String _gender = widget.initial?.gender ?? 'm';
   late String _lookingFor = widget.initial?.lookingFor ?? 'f';
   /// 기존 사진은 Storage 경로(String), 새로 고른 사진은 File
@@ -50,6 +54,10 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
+    if (!_customQuestion && _preset == null) {
+      toast(context, '첫 질문을 하나 골라 주세요.');
+      return;
+    }
     if (_photos.isEmpty) {
       toast(context, '사진을 한 장 이상 올려 주세요. 첫 사진이 대표 사진이 돼요.');
       return;
@@ -66,9 +74,9 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
           area: _area.text.trim(),
           job: _job.text.trim(),
           intro: _intro.text.trim(),
-          question: _question.text.trim(),
+          question: (_customQuestion ? _question.text : _preset ?? '').trim(),
           photos: const [],
-          tags: _tags.text.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).take(5).toList(),
+          tags: _tags.take(maxTags).toList(),
         ),
         photos: _photos,
       );
@@ -160,14 +168,49 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               maxLength: 500,
               validator: (v) => (v == null || v.trim().length < 10) ? '10자 이상 써 주세요' : null,
             ),
-            TextFormField(controller: _tags, decoration: const InputDecoration(labelText: '관심사 (쉼표로 구분, 최대 5개)')),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _question,
-              decoration: const InputDecoration(labelText: '첫 질문', hintText: '나에게 대화를 신청하는 사람이 답할 질문'),
-              validator: _required,
-              maxLength: 60,
+            const SizedBox(height: 8),
+            _InterestPicker(
+              selected: _tags,
+              onToggle: (tag) => setState(() {
+                if (!_tags.remove(tag)) {
+                  if (_tags.length >= maxTags) {
+                    toast(context, '관심사는 $maxTags개까지 고를 수 있어요.');
+                  } else {
+                    _tags.add(tag);
+                  }
+                }
+              }),
             ),
+            const SizedBox(height: 24),
+            Text('첫 질문', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 4),
+            const Text('나에게 대화를 신청하는 사람이 한마디로 답할 질문이에요.'),
+            const SizedBox(height: 8),
+            for (final q in questionPresets)
+              _QuestionTile(
+                text: q,
+                selected: !_customQuestion && _preset == q,
+                onTap: () => setState(() {
+                  _preset = q;
+                  _customQuestion = false;
+                }),
+              ),
+            _QuestionTile(
+              text: '직접 쓸게요',
+              selected: _customQuestion,
+              onTap: () => setState(() => _customQuestion = true),
+            ),
+            if (_customQuestion)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: TextFormField(
+                  controller: _question,
+                  autofocus: _question.text.isEmpty,
+                  decoration: const InputDecoration(labelText: '내 첫 질문', hintText: '예: 요즘 제일 맛있게 먹은 음식은?'),
+                  validator: _required,
+                  maxLength: 60,
+                ),
+              ),
             const SizedBox(height: 16),
             FilledButton(
               onPressed: _busy ? null : _save,
@@ -195,9 +238,87 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
 
   @override
   void dispose() {
-    for (final c in [_nick, _age, _area, _job, _intro, _tags, _question]) {
+    for (final c in [_nick, _age, _area, _job, _intro, _question]) {
       c.dispose();
     }
     super.dispose();
+  }
+}
+
+/// 분류별 관심사 칩. 목록에 없는 기존 관심사도 함께 보여줍니다.
+class _InterestPicker extends StatelessWidget {
+  const _InterestPicker({required this.selected, required this.onToggle});
+  final Set<String> selected;
+  final ValueChanged<String> onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final known = {for (final (_, items) in interestGroups) ...items};
+    final extra = selected.where((s) => !known.contains(s)).toList();
+    Widget chips(List<String> items) => Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final tag in items)
+            FilterChip(
+              label: Text(tag),
+              selected: selected.contains(tag),
+              onSelected: (_) => onToggle(tag),
+              showCheckmark: false,
+              selectedColor: const Color(0xFFFCEBDF),
+              side: BorderSide(color: selected.contains(tag) ? const Color(0xFFE07A3F) : const Color(0xFFDADDE3)),
+              labelStyle: TextStyle(
+                color: selected.contains(tag) ? const Color(0xFF9A4418) : null,
+                fontWeight: selected.contains(tag) ? FontWeight.w700 : null,
+              ),
+            ),
+        ]);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Text('관심사', style: t.titleMedium),
+        const Spacer(),
+        Text('${selected.length}/$maxTags', style: t.bodyMedium),
+      ]),
+      const SizedBox(height: 4),
+      const Text('나를 잘 보여 주는 관심사를 골라 주세요.'),
+      if (extra.isNotEmpty) ...[const SizedBox(height: 12), chips(extra)],
+      for (final (group, items) in interestGroups) ...[
+        const SizedBox(height: 12),
+        Text(group, style: t.labelLarge),
+        const SizedBox(height: 6),
+        chips(items),
+      ],
+    ]);
+  }
+}
+
+class _QuestionTile extends StatelessWidget {
+  const _QuestionTile({required this.text, required this.selected, required this.onTap});
+  final String text;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Material(
+        color: selected ? c.primary : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: selected ? c.primary : const Color(0xFFDADDE3)),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(children: [
+              Expanded(child: Text(text, style: TextStyle(color: selected ? Colors.white : null))),
+              if (selected) const Icon(Icons.check, color: Colors.white, size: 20),
+            ]),
+          ),
+        ),
+      ),
+    );
   }
 }
