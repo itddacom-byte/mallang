@@ -43,8 +43,23 @@
 
   <title>cheotdaum</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    html, body { margin: 0; height: 100%; background: #FFFFFF; }
+    #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #FFFFFF; transition: opacity .3s; z-index: 10; }
+    #splash img.mark { width: 120px; }
+    #splash img.name { width: 104px; position: absolute; bottom: 48px; }
+  </style>
 </head>
 <body>
+  <!-- 앱을 불러오는 동안 보이는 시작 화면 -->
+  <div id="splash"><img class="mark" src="splash-mark.png" alt="첫닿음"><img class="name" src="splash-name.png" alt=""></div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var s = document.getElementById('splash');
+      if (!s) return;
+      setTimeout(function () { s.style.opacity = '0'; setTimeout(function () { s.remove(); }, 300); }, 600);
+    });
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

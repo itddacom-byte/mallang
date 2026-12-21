@@ -6,6 +6,7 @@ import 'data/repo.dart';
 import 'demo/demo_repo.dart';
 import 'main.dart';
 import 'screens/home_screen.dart';
+import 'screens/onboarding_screen.dart';
 
 /// 웹 체험판: 서버 없이 가짜 회원 데이터로 실제 화면을 둘러봅니다.
 /// 빌드: flutter build web -t lib/main_demo.dart
@@ -32,8 +33,19 @@ Future<void> main() async {
   );
 }
 
-class DemoGate extends StatelessWidget {
+class DemoGate extends StatefulWidget {
   const DemoGate({super.key});
+  @override
+  State<DemoGate> createState() => _DemoGateState();
+}
+
+class _DemoGateState extends State<DemoGate> {
+  bool _onboarded = false;
+
+  void _start() {
+    setState(() => _onboarded = true);
+    showSnack('체험판이에요. 가짜 회원 데이터로 움직이고, 새로고침하면 처음으로 돌아가요.');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -43,22 +55,20 @@ class DemoGate extends StatelessWidget {
         textTheme: theme.textTheme.apply(fontFamily: 'NanumGothic'),
         primaryTextTheme: theme.primaryTextTheme.apply(fontFamily: 'NanumGothic'),
       ),
-      child: Banner(
-        message: '체험판',
-        location: BannerLocation.topEnd,
-        color: const Color(0xFFE07A3F),
-        textStyle: const TextStyle(fontFamily: 'NanumGothic', fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white),
-        child: StreamBuilder<Wallet>(
-          stream: Repo.instance.wallet(),
-          builder: (context, w) => StreamBuilder<Profile?>(
-            stream: Repo.instance.myProfile(),
-            builder: (context, p) {
-              if (!w.hasData || p.data == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-              return HomeScreen(me: p.data!, wallet: w.data!);
-            },
-          ),
-        ),
-      ),
+      child: !_onboarded
+          ? OnboardingScreen(onDone: _start)
+          : StreamBuilder<Wallet>(
+              stream: Repo.instance.wallet(),
+              builder: (context, w) => StreamBuilder<Profile?>(
+                stream: Repo.instance.myProfile(),
+                builder: (context, p) {
+                  if (!w.hasData || p.data == null) {
+                    return const Scaffold(body: Center(child: CircularProgressIndicator()));
+                  }
+                  return HomeScreen(me: p.data!, wallet: w.data!);
+                },
+              ),
+            ),
     );
   }
 }

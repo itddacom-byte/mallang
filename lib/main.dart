@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data/models.dart';
 import 'data/repo.dart';
@@ -8,6 +9,7 @@ import 'firebase_options.dart';
 import 'screens/consent_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'screens/profile_edit_screen.dart';
 
 Future<void> main() async {
@@ -75,7 +77,7 @@ class AuthGate extends StatelessWidget {
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (context, auth) {
         if (auth.connectionState == ConnectionState.waiting) return const _Loading();
-        if (auth.data == null) return const LoginScreen();
+        if (auth.data == null) return const _Welcome();
         return StreamBuilder<Wallet>(
           key: ValueKey(auth.data!.uid),
           stream: Repo.instance.wallet(),
@@ -96,6 +98,32 @@ class AuthGate extends StatelessWidget {
       },
     );
   }
+}
+
+/// 처음 설치한 사람에게는 소개 화면을, 그다음부터는 바로 로그인 화면을 보여줍니다.
+class _Welcome extends StatefulWidget {
+  const _Welcome();
+  @override
+  State<_Welcome> createState() => _WelcomeState();
+}
+
+class _WelcomeState extends State<_Welcome> {
+  static const _key = 'onboarded';
+  late Future<bool> _seen = SharedPreferences.getInstance().then((p) => p.getBool(_key) ?? false);
+
+  Future<void> _done() async {
+    (await SharedPreferences.getInstance()).setBool(_key, true);
+    setState(() => _seen = Future.value(true));
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<bool>(
+        future: _seen,
+        builder: (context, s) {
+          if (!s.hasData) return const _Loading();
+          return s.data! ? const LoginScreen() : OnboardingScreen(onDone: _done);
+        },
+      );
 }
 
 class _Loading extends StatelessWidget {
