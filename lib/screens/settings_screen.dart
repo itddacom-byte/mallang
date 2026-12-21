@@ -62,9 +62,30 @@ class SettingsScreen extends StatelessWidget {
       ),
       ListTile(leading: const Icon(Icons.edit_outlined), title: const Text('프로필 수정'), onTap: () => _push(context, ProfileEditScreen(initial: me))),
       ListTile(leading: const Icon(Icons.verified_user_outlined), title: const Text('셀카 인증'), onTap: () => _push(context, const VerificationScreen())),
+      if (AppConfig.useLocation)
+        SwitchListTile(
+          secondary: const Icon(Icons.near_me_outlined),
+          title: const Text('가까운 사람 거리 보기'),
+          subtitle: const Text('대략적인 거리만 보여요. 정확한 위치는 공개되지 않아요.'),
+          value: wallet.locationOn,
+          onChanged: (on) async {
+            try {
+              if (on) {
+                final ok = await Repo.instance.enableLocation();
+                if (!ok && context.mounted) toast(context, '휴대폰 설정에서 위치 권한을 허용해 주세요.');
+              } else {
+                await Repo.instance.disableLocation();
+              }
+            } catch (e) {
+              if (context.mounted) toast(context, friendlyError(e));
+            }
+          },
+        ),
       const Divider(),
       ListTile(title: const Text('이용약관'), onTap: () => launchUrl(Uri.parse(AppConfig.termsUrl))),
       ListTile(title: const Text('개인정보처리방침'), onTap: () => launchUrl(Uri.parse(AppConfig.privacyUrl))),
+      if (AppConfig.useLocation)
+        ListTile(title: const Text('위치기반서비스 이용약관'), onTap: () => launchUrl(Uri.parse(AppConfig.locationTermsUrl))),
       ListTile(
         title: const Text('고객센터'),
         subtitle: const Text(AppConfig.supportEmail),

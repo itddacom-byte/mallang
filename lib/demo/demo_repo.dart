@@ -164,10 +164,58 @@ class DemoRepo extends Repo {
       ),
     ];
     list.addAll([
-      ('m1', '도윤', 32, '서울 마포구', '개발자', '퇴근하면 동네 서점이나 보드게임 카페에 가요. 이야기 들어 주는 걸 좋아해요.', '요즘 가장 많이 웃었던 순간은 언제예요?', ['보드게임', '책', '요리'], true, 94, 2),
-      ('m2', '시우', 30, '경기 고양시', '물리치료사', '주말엔 호수공원에서 자전거를 타요. 건강하게 사는 게 목표예요.', '여행 가면 꼭 하는 나만의 습관이 있어요?', ['자전거', '여행', '사진'], false, 89, 2),
-      ('m3', '현우', 31, '서울 성동구', '바리스타', '성수동에서 커피를 내려요. 좋은 원두 이야기라면 밤새 할 수 있어요.', '커피 어떻게 마셔요? 아니면 커피 말고 최애 음료는?', ['커피', '음악', '러닝'], true, 97, 2),
-      ('m4', '지호', 29, '서울 관악구', '대학원생', '고양이 한 마리랑 살아요. 비 오는 날 재즈 들으면서 책 읽는 걸 좋아해요.', '강아지파예요, 고양이파예요? 이유도요!', ['고양이', '재즈', '독서'], true, 76, 2),
+      (
+        'm1',
+        '도윤',
+        32,
+        '서울 마포구',
+        '개발자',
+        '퇴근하면 동네 서점이나 보드게임 카페에 가요. 이야기 들어 주는 걸 좋아해요.',
+        '요즘 가장 많이 웃었던 순간은 언제예요?',
+        ['보드게임', '책', '요리'],
+        true,
+        94,
+        2,
+      ),
+      (
+        'm2',
+        '시우',
+        30,
+        '경기 고양시',
+        '물리치료사',
+        '주말엔 호수공원에서 자전거를 타요. 건강하게 사는 게 목표예요.',
+        '여행 가면 꼭 하는 나만의 습관이 있어요?',
+        ['자전거', '여행', '사진'],
+        false,
+        89,
+        2,
+      ),
+      (
+        'm3',
+        '현우',
+        31,
+        '서울 성동구',
+        '바리스타',
+        '성수동에서 커피를 내려요. 좋은 원두 이야기라면 밤새 할 수 있어요.',
+        '커피 어떻게 마셔요? 아니면 커피 말고 최애 음료는?',
+        ['커피', '음악', '러닝'],
+        true,
+        97,
+        2,
+      ),
+      (
+        'm4',
+        '지호',
+        29,
+        '서울 관악구',
+        '대학원생',
+        '고양이 한 마리랑 살아요. 비 오는 날 재즈 들으면서 책 읽는 걸 좋아해요.',
+        '강아지파예요, 고양이파예요? 이유도요!',
+        ['고양이', '재즈', '독서'],
+        true,
+        76,
+        2,
+      ),
     ]);
     for (final (id, nick, age, area, job, intro, q, tags, ver, rate, n) in list) {
       final male = id.startsWith('m');
@@ -211,13 +259,28 @@ class DemoRepo extends Repo {
       lastAt: last.sentAt,
     );
     // 받은 신청: 내 첫 질문에 대한 답
-    _addMatch(recv1, requester: recv1, status: MatchStatus.pending, at: now.subtract(const Duration(hours: 5)),
-        text: '좋은 질문이에요! 저는 요즘 퇴근하고 산책하는 시간이 제일 좋아요. 프로필 보고 이야기 나눠 보고 싶었어요.');
-    _addMatch(recv2, requester: recv2, status: MatchStatus.pending, at: now.subtract(const Duration(hours: 20)),
-        text: '음 고민하다가 답해요. 주말마다 새로운 동네 구경 다니는 게 요즘 제일 재밌어요.');
+    _addMatch(
+      recv1,
+      requester: recv1,
+      status: MatchStatus.pending,
+      at: now.subtract(const Duration(hours: 5)),
+      text: '좋은 질문이에요! 저는 요즘 퇴근하고 산책하는 시간이 제일 좋아요. 프로필 보고 이야기 나눠 보고 싶었어요.',
+    );
+    _addMatch(
+      recv2,
+      requester: recv2,
+      status: MatchStatus.pending,
+      at: now.subtract(const Duration(hours: 20)),
+      text: '음 고민하다가 답해요. 주말마다 새로운 동네 구경 다니는 게 요즘 제일 재밌어요.',
+    );
     // 보낸 신청 (답이 없어 환불된 것)
-    _addMatch(old, requester: 'me', status: MatchStatus.expired, at: now.subtract(const Duration(days: 2)),
-        text: '저는 강아지파예요! 산책을 같이 할 수 있어서요. 고양이 이름이 궁금해요');
+    _addMatch(
+      old,
+      requester: 'me',
+      status: MatchStatus.expired,
+      at: now.subtract(const Duration(days: 2)),
+      text: '저는 강아지파예요! 산책을 같이 할 수 있어서요. 고양이 이름이 궁금해요',
+    );
   }
 
   Message _msg(String sender, String text, DateTime at) =>
@@ -270,7 +333,8 @@ class DemoRepo extends Repo {
   Stream<Profile?> myProfile() => _watch(() => _hasProfile ? _me : null);
 
   @override
-  Stream<Wallet> wallet() => _watch(() => Wallet(hearts: _hearts, usedToday: _usedToday, consented: _consented));
+  Stream<Wallet> wallet() =>
+      _watch(() => Wallet(hearts: _hearts, usedToday: _usedToday, consented: _consented, locationOn: _locationOn));
 
   @override
   Future<void> saveConsents({required bool marketing}) async {
@@ -350,6 +414,50 @@ class DemoRepo extends Repo {
     final data = await rootBundle.load(path);
     return _photoCache[path] = data.buffer.asUint8List();
   }
+
+  // ---------- 위치 (체험판: 정해 둔 거리) ----------
+
+  bool _locationOn = false;
+  static const _fakeKm = {
+    'f1': 3,
+    'f2': 15,
+    'f3': 1,
+    'f4': 7,
+    'f5': 4,
+    'f6': 25,
+    'f7': 9,
+    'f8': 2,
+    'm1': 4,
+    'm2': 20,
+    'm3': 2,
+    'm4': 6,
+  };
+
+  @override
+  Future<bool> enableLocation() async {
+    await Future.delayed(const Duration(milliseconds: 400));
+    _locationOn = true;
+    _notify();
+    showSnack('체험판이라 실제 위치 대신 예시 거리로 보여 드려요.');
+    return true;
+  }
+
+  @override
+  Future<void> refreshLocation() async {}
+
+  @override
+  Future<void> disableLocation() async {
+    _locationOn = false;
+    _notify();
+  }
+
+  @override
+  Future<Map<String, int>> distances(List<String> uids) async => _locationOn
+      ? {
+          for (final u in uids)
+            if (_fakeKm[u] != null) u: _fakeKm[u]!,
+        }
+      : const {};
 
   // ---------- 셀카 인증 ----------
 
@@ -469,7 +577,7 @@ class DemoRepo extends Repo {
   @override
   Future<void> deleteAccount() async {
     // 체험판: 처음 상태로 되돌립니다.
-    _signedIn = _consented = _hasProfile = false;
+    _signedIn = _consented = _hasProfile = _locationOn = false;
     _hearts = 9;
     _usedToday = 0;
     _verification = null;

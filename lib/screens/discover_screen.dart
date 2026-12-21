@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../config.dart';
 import '../data/models.dart';
@@ -16,13 +17,67 @@ class DiscoverScreen extends StatefulWidget {
 }
 
 class _DiscoverScreenState extends State<DiscoverScreen> {
-  late Future<List<Profile>> _future = Repo.instance.discover(widget.me);
+  late Future<List<Profile>> _future = _load();
   int _idx = 0;
+
+  /// 상대별 대략적인 거리(km). 위치를 켠 사람끼리만 있습니다.
+  Map<String, int> _km = const {};
+
+  Future<List<Profile>> _load() async {
+    final list = await Repo.instance.discover(widget.me);
+    if (!AppConfig.useLocation || !widget.wallet.locationOn) {
+      _km = const {};
+      return list;
+    }
+    _km = await Repo.instance.distances([for (final p in list) p.uid]).catchError((Object _) => const <String, int>{});
+    // 가까운 사람 먼저, 거리를 모르는 사람은 뒤로 (같은 거리면 원래 순서)
+    final order = {for (var i = 0; i < list.length; i++) list[i].uid: i};
+    return list
+      ..sort((a, b) {
+        final c = (_km[a.uid] ?? 1 << 20).compareTo(_km[b.uid] ?? 1 << 20);
+        return c != 0 ? c : order[a.uid]!.compareTo(order[b.uid]!);
+      });
+  }
 
   void _reload() => setState(() {
         _idx = 0;
-        _future = Repo.instance.discover(widget.me);
+        _future = _load();
       });
+
+  @override
+  void didUpdateWidget(DiscoverScreen old) {
+    super.didUpdateWidget(old);
+    if (old.wallet.locationOn != widget.wallet.locationOn) _reload();
+  }
+
+  Future<void> _turnOnLocation() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('가까운 사람 먼저 볼까요?'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('휴대폰 위치로 상대와의 대략적인 거리(예: 3km)를 보여 주고, 가까운 사람부터 소개해요.\n\n'
+              '정확한 위치는 다른 사람에게 보이지 않고, 내 정보에서 언제든 끌 수 있어요.'),
+          TextButton(
+            style: TextButton.styleFrom(padding: EdgeInsets.zero),
+            onPressed: () => launchUrl(Uri.parse(AppConfig.locationTermsUrl)),
+            child: const Text('위치기반서비스 이용약관 보기'),
+          ),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('나중에')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('동의하고 켜기')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      final on = await Repo.instance.enableLocation();
+      if (!on && mounted) toast(context, '위치를 가져오지 못했어요. 휴대폰 설정에서 위치 권한을 허용해 주세요.');
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
+  }
 
   Future<void> _request(Profile p) async {
     final w = widget.wallet;
@@ -62,6 +117,26 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             const SizedBox(width: 6),
             Pill('오늘 신청 ${AppConfig.dailyLimit - w.usedToday}/${AppConfig.dailyLimit}'),
           ]),
+          if (AppConfig.useLocation && !w.locationOn) ...[
+            const SizedBox(height: 10),
+            Material(
+              color: const Color(0xFFFCEBDF),
+              borderRadius: BorderRadius.circular(14),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: _turnOnLocation,
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  child: Row(children: [
+                    Icon(Icons.near_me_outlined, size: 20, color: Color(0xFF9A4418)),
+                    SizedBox(width: 8),
+                    Expanded(child: Text('위치를 켜면 가까운 사람부터 보여 드려요', style: TextStyle(color: Color(0xFF9A4418)))),
+                    Text('켜기', style: TextStyle(color: Color(0xFF9A4418), fontWeight: FontWeight.w700)),
+                  ]),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           Expanded(
             child: FutureBuilder<List<Profile>>(
@@ -88,7 +163,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 }
                 final p = list[_idx];
                 return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Expanded(child: ProfileCard(key: ValueKey(p.uid), profile: p)),
+                  Expanded(child: ProfileCard(key: ValueKey(p.uid), profile: p, km: _km[p.uid])),
                   const SizedBox(height: 12),
                   Row(children: [
                     Expanded(child: OutlinedButton(onPressed: () => setState(() => _idx++), child: const Text('다음에'))),
@@ -113,8 +188,11 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
 
 /// 사진 넘겨보기 + 기본 정보 + 소개글
 class ProfileCard extends StatefulWidget {
-  const ProfileCard({super.key, required this.profile});
+  const ProfileCard({super.key, required this.profile, this.km});
   final Profile profile;
+
+  /// 대략적인 거리 (모르면 null)
+  final int? km;
   @override
   State<ProfileCard> createState() => _ProfileCardState();
 }
@@ -167,6 +245,7 @@ class _ProfileCardState extends State<ProfileCard> {
                 child: Row(children: [
                   if (p.verified) const VerifiedBadge(),
                   const Spacer(),
+                  if (widget.km != null) ...[Pill(widget.km! <= 1 ? '1km 이내' : '${widget.km}km'), const SizedBox(width: 6)],
                   Pill('응답률 ${p.responseRate}%'),
                 ]),
               ),
@@ -177,7 +256,10 @@ class _ProfileCardState extends State<ProfileCard> {
           padding: const EdgeInsets.all(18),
           sliver: SliverList.list(children: [
             Text('${p.nick}, ${p.age}', style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
-            Text('${p.area} · ${p.job}', style: t.bodyMedium?.copyWith(color: const Color(0xFF5E6678))),
+            Text(
+              [p.area, p.job, if (widget.km != null) (widget.km! <= 1 ? '1km 이내' : '${widget.km}km')].join(' · '),
+              style: t.bodyMedium?.copyWith(color: const Color(0xFF5E6678)),
+            ),
             const SizedBox(height: 12),
             Text(p.intro, style: t.bodyLarge?.copyWith(height: 1.55)),
             if (p.tags.isNotEmpty) ...[

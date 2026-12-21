@@ -3,7 +3,7 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, connectAuthEmulator, createUserWithEmailAndPassword } from 'firebase/auth';
 import {
-  getFirestore, connectFirestoreEmulator, doc, setDoc, getDoc, updateDoc, addDoc, collection, serverTimestamp,
+  getFirestore, connectFirestoreEmulator, doc, setDoc, getDoc, updateDoc, addDoc, collection, serverTimestamp, deleteField,
 } from 'firebase/firestore';
 import { getFunctions, connectFunctionsEmulator, httpsCallable } from 'firebase/functions';
 import { getStorage, connectStorageEmulator, ref, uploadBytes, getBytes } from 'firebase/storage';
@@ -64,6 +64,24 @@ await t('본인이 하트를 바꿀 수 없음', () => denied(setDoc(doc(A.db, '
 await t('만 19세 미만 프로필 거부', () => denied(updateDoc(doc(A.db, 'users', A.uid), { age: 18 })));
 await t('남의 프로필 수정 불가', () => denied(updateDoc(doc(A.db, 'users', B.uid), { nick: 'x' })));
 await t('푸시 토큰과 약관 동의 저장', () => setDoc(doc(A.db, 'private', A.uid), { fcmTokens: ['t1'], consents: { terms: true } }, { merge: true }));
+await t('관심사 6개 이상 거부', () => denied(updateDoc(doc(A.db, 'users', A.uid), { tags: ['a', 'b', 'c', 'd', 'e', 'f'] })));
+await t('위치 저장 (약 1km 단위)', async () => {
+  await setDoc(doc(A.db, 'private', A.uid), { consents: { location: true }, loc: { lat: 37.57, lng: 126.98 } }, { merge: true });
+  await setDoc(doc(B.db, 'private', B.uid), { consents: { location: true }, loc: { lat: 37.55, lng: 127.0 } }, { merge: true });
+});
+await t('이상한 위치 값 거부', () => denied(setDoc(doc(A.db, 'private', A.uid), { loc: { lat: 200, lng: 0 } }, { merge: true })));
+await t('남의 위치를 직접 읽을 수 없음', () => denied(getDoc(doc(A.db, 'private', B.uid))));
+await t('거리: 둘 다 켠 사람만, 대략적인 km 로', async () => {
+  const r = await A.call('distances', { uids: [B.uid, D.uid] });
+  assert.equal(r.km[B.uid], 3);
+  assert.equal(r.km[D.uid], undefined);
+  assert.equal(JSON.stringify(r).includes('lat'), false);
+});
+await t('위치를 끄면 거리가 사라짐', async () => {
+  await setDoc(doc(B.db, 'private', B.uid), { consents: { location: false }, loc: deleteField() }, { merge: true });
+  const r = await A.call('distances', { uids: [B.uid] });
+  assert.equal(r.km[B.uid], undefined);
+});
 await t('대화방을 앱이 직접 만들 수 없음', () => denied(setDoc(doc(A.db, 'matches', 'x_y'), { users: [A.uid, B.uid] })));
 
 await t('한마디가 5자 미만이면 신청 거부', () => denied(A.call('sendRequest', { to: B.uid, answer: '안녕' })));

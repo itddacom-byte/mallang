@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 	<dict>
+		<key>NSLocationWhenInUseUsageDescription</key>
+		<string>가까운 사람과의 대략적인 거리를 보여 주는 데 사용합니다. 정확한 위치는 다른 사람에게 보이지 않습니다.</string>
 		<key>NSCameraUsageDescription</key>
 		<string>셀카 인증과 프로필 사진 촬영에 카메라를 사용합니다.</string>
 		<key>NSPhotoLibraryUsageDescription</key>

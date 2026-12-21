@@ -7,6 +7,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
 import '../config.dart';
+import '../services/location.dart';
 import 'models.dart';
 
 /// 서버 함수가 돌려준 오류를 사용자에게 보여줄 문장으로 바꿉니다.
@@ -121,6 +122,42 @@ class Repo {
     } on FirebaseException {
       return null;
     }
+  }
+
+  // ---------- 위치 (거리 표시) ----------
+
+  /// 위치 이용에 동의하고 지금 위치를 저장합니다. 위치를 못 얻으면 false.
+  Future<bool> enableLocation() async {
+    final loc = await coarseLocation();
+    if (loc == null) return false;
+    await _private.set({
+      'consents': {'location': true, 'locationAt': FieldValue.serverTimestamp()},
+      'loc': {'lat': loc.lat, 'lng': loc.lng, 'at': FieldValue.serverTimestamp()},
+    }, SetOptions(merge: true));
+    return true;
+  }
+
+  /// 동의한 사람의 위치를 앱을 켤 때마다 새로 저장합니다.
+  Future<void> refreshLocation() async {
+    final loc = await coarseLocation().catchError((Object _) => null);
+    if (loc == null) return;
+    await _private.set({
+      'loc': {'lat': loc.lat, 'lng': loc.lng, 'at': FieldValue.serverTimestamp()},
+    }, SetOptions(merge: true));
+  }
+
+  /// 위치 이용을 끄고 저장된 위치를 지웁니다.
+  Future<void> disableLocation() => _private.set({
+        'consents': {'location': false},
+        'loc': FieldValue.delete(),
+      }, SetOptions(merge: true));
+
+  /// 상대들과의 대략적인 거리(km). 서버가 계산하고 좌표는 돌려주지 않습니다.
+  Future<Map<String, int>> distances(List<String> uids) async {
+    if (uids.isEmpty) return const {};
+    final r = await _fn.httpsCallable('distances').call({'uids': uids.take(60).toList()});
+    final km = (r.data as Map)['km'] as Map? ?? const {};
+    return {for (final e in km.entries) e.key as String: (e.value as num).toInt()};
   }
 
   // ---------- 셀카 인증 ----------

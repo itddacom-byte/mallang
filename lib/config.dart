@@ -7,6 +7,12 @@ class AppConfig {
   static const termsUrl = 'https://YOUR-PROJECT-ID.web.app/terms';
   static const privacyUrl = 'https://YOUR-PROJECT-ID.web.app/privacy';
 
+  /// 가까운 사람 거리 표시를 쓸지 (false 로 바꾸면 위치 관련 화면이 모두 사라집니다)
+  static const useLocation = true;
+
+  /// 위치기반서비스 이용약관 주소
+  static const locationTermsUrl = 'https://YOUR-PROJECT-ID.web.app/location';
+
   /// 고객 문의 이메일 (스토어 심사에서 연락처를 요구합니다)
   static const supportEmail = 'support@example.com';
 

@@ -33,11 +33,19 @@ service cloud.firestore {
 
     // 본인만 보는 정보: 하트, 하루 신청 수, 응답 통계, 푸시 토큰, 약관 동의
     match /private/{uid} {
-      function clientKeys() { return ['fcmTokens', 'consents']; }
+      function clientKeys() { return ['fcmTokens', 'consents', 'loc']; }
+      // 위치는 앱이 약 1km 단위로 줄여서 저장하고, 서버 함수만 다른 사람 것을 읽습니다.
+      function validLoc(d) {
+        return !('loc' in d) || (d.loc is map && d.loc.keys().hasOnly(['lat', 'lng', 'at'])
+          && d.loc.lat is number && d.loc.lat >= -90 && d.loc.lat <= 90
+          && d.loc.lng is number && d.loc.lng >= -180 && d.loc.lng <= 180);
+      }
       allow read: if signedIn() && me() == uid;
-      allow create: if signedIn() && me() == uid && request.resource.data.keys().hasOnly(clientKeys());
+      allow create: if signedIn() && me() == uid && request.resource.data.keys().hasOnly(clientKeys())
+        && validLoc(request.resource.data);
       allow update: if signedIn() && me() == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(clientKeys());
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(clientKeys())
+        && validLoc(request.resource.data);
       allow delete: if false;
 
       match /blocks/{other} { allow read: if signedIn() && me() == uid; allow write: if false; }

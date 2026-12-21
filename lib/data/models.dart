@@ -133,10 +133,13 @@ class Message {
 
 /// 본인만 볼 수 있는 정보 (하트, 오늘 신청 수, 약관 동의)
 class Wallet {
-  Wallet({required this.hearts, required this.usedToday, required this.consented});
+  Wallet({required this.hearts, required this.usedToday, required this.consented, this.locationOn = false});
   final int hearts;
   final int usedToday;
   final bool consented;
+
+  /// 위치기반서비스 이용에 동의했는지 (거리 표시)
+  final bool locationOn;
 
   factory Wallet.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc, String today) {
     final d = doc.data() ?? const {};
@@ -146,6 +149,7 @@ class Wallet {
       hearts: (d['hearts'] as num?)?.toInt() ?? 0,
       usedToday: quota != null && quota['day'] == today ? (quota['count'] as num?)?.toInt() ?? 0 : 0,
       consented: consents?['terms'] == true && consents?['privacy'] == true && consents?['adult'] == true,
+      locationOn: consents?['location'] == true,
     );
   }
 }

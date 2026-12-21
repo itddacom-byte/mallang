@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../config.dart';
 import '../data/models.dart';
 import '../data/repo.dart';
 import '../main.dart' show messengerKey;
@@ -24,6 +25,8 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     if (!Repo.instance.isDemo) Push.start(messengerKey);
+    // 위치를 켠 사람은 앱을 켤 때마다 대략적인 위치를 새로 저장합니다.
+    if (AppConfig.useLocation && widget.wallet.locationOn) Repo.instance.refreshLocation().catchError((Object _) {});
   }
 
   @override
