@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mallang/data/models.dart';
+import 'package:cheotdaum/data/models.dart';
 
 void main() {
   test('대화방 id는 순서와 상관없이 같다', () {

@@ -9,8 +9,8 @@ import { join } from 'node:path';
 import { PRODUCTS, REGION, addHearts, db, requireAuth } from './core';
 
 // 배포 전에 `firebase functions:secrets:set` 과 .env 로 채웁니다. README의 "인앱 결제" 참고.
-const ANDROID_PACKAGE = defineString('ANDROID_PACKAGE', { default: 'com.mallang.mallang' });
-const IOS_BUNDLE_ID = defineString('IOS_BUNDLE_ID', { default: 'com.mallang.mallang' });
+const ANDROID_PACKAGE = defineString('ANDROID_PACKAGE', { default: 'com.cheotdaum.app' });
+const IOS_BUNDLE_ID = defineString('IOS_BUNDLE_ID', { default: 'com.cheotdaum.app' });
 const APPLE_APP_ID = defineString('APPLE_APP_ID', { default: '' });
 const APPLE_ENV = defineString('APPLE_ENV', { default: 'Sandbox' }); // 출시 후 Production
 const APPLE_KEY_ID = defineSecret('APPLE_KEY_ID');

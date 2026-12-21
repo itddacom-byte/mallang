@@ -7,7 +7,7 @@
 - [ ] Apple Developer Program 가입 (연 99달러)
 - [ ] Google Play Console 개발자 등록 (1회 25달러)
 - [ ] 유료 상품(하트)을 팔려면 두 스토어에 **판매자 정보·정산 계좌·세금 정보** 등록 (한국은 사업자등록과 통신판매업 신고가 필요할 수 있으니 세무사와 확인)
-- [ ] 앱 고유 id 정하기: 지금은 `com.mallang.mallang`. 바꾸려면 Android `applicationId`, iOS Bundle Identifier, `functions/.env` 의 값을 함께 바꾸고 `flutterfire configure` 를 다시 실행
+- [ ] 앱 고유 id 정하기: 지금은 `com.cheotdaum.app`. 바꾸려면 Android `applicationId`, iOS Bundle Identifier, `functions/.env` 의 값을 함께 바꾸고 `flutterfire configure` 를 다시 실행
 
 ## 2. 법률 문서 (스토어 심사 필수)
 
@@ -34,8 +34,8 @@
   ```
 - [ ] `functions/.env` 파일 만들기:
   ```
-  ANDROID_PACKAGE=com.mallang.mallang
-  IOS_BUNDLE_ID=com.mallang.mallang
+  ANDROID_PACKAGE=com.cheotdaum.app
+  IOS_BUNDLE_ID=com.cheotdaum.app
   APPLE_APP_ID=<App Store Connect의 숫자 앱 id>
   APPLE_ENV=Sandbox
   ```

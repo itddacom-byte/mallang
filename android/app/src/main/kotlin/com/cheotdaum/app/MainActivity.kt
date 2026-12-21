@@ -1,4 +1,4 @@
-package com.mallang.mallang
+package com.cheotdaum.app
 
 import io.flutter.embedding.android.FlutterActivity
 

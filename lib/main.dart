@@ -13,7 +13,7 @@ import 'screens/profile_edit_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  runApp(const MallangApp());
+  runApp(const CheotdaumApp());
 }
 
 /// 브랜드 색: 아이콘의 남색 선 + 주황 겹침
@@ -25,8 +25,8 @@ const muted = Color(0xFF5E6678);
 
 final messengerKey = GlobalKey<ScaffoldMessengerState>();
 
-class MallangApp extends StatelessWidget {
-  const MallangApp({super.key});
+class CheotdaumApp extends StatelessWidget {
+  const CheotdaumApp({super.key});
 
   @override
   Widget build(BuildContext context) {
