@@ -450,7 +450,7 @@ class _RequestSheetState extends State<_RequestSheet> {
         const SizedBox(height: 4),
         Text(widget.profile.question, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 12),
-        TextField(
+        TextField(scrollPadding: fieldScrollPadding, 
           controller: _c,
           autofocus: true,
           maxLength: 300,

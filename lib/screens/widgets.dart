@@ -90,3 +90,11 @@ class Pill extends StatelessWidget {
 
 void toast(BuildContext context, String message) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+
+/// 웹 체험판은 휴대폰 키보드가 화면을 덮어도 앱이 알아채지 못할 때가 있어서,
+/// 입력칸을 고르면 화면 위쪽으로 넉넉히 올려 줍니다. 실제 앱은 기본값을 씁니다.
+EdgeInsets get fieldScrollPadding =>
+    Repo.instance.isDemo ? const EdgeInsets.fromLTRB(20, 20, 20, 380) : const EdgeInsets.all(20);
+
+/// 체험판에서 마지막 입력칸도 키보드 위로 올릴 수 있게 목록 끝에 두는 여백
+double get keyboardSpacer => Repo.instance.isDemo ? 320 : 0;

@@ -15,6 +15,11 @@ String friendlyError(Object e) {
   if (e is DemoNotice) return e.message;
   if (e is FirebaseFunctionsException) return e.message ?? '잠시 후 다시 시도해 주세요.';
   if (e is FirebaseException && e.code == 'permission-denied') return '권한이 없어요.';
+  // 체험판에서는 원인을 찾을 수 있게 오류 내용을 짧게 덧붙입니다.
+  if (Repo.instance.isDemo) {
+    final d = e.toString();
+    return '문제가 생겼어요. (${d.length > 120 ? d.substring(0, 120) : d})';
+  }
   return '문제가 생겼어요. 잠시 후 다시 시도해 주세요.';
 }
 

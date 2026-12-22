@@ -178,8 +178,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               ],
             ),
             const SizedBox(height: 24),
-            TextFormField(controller: _nick, decoration: const InputDecoration(labelText: '닉네임'), validator: _required, maxLength: 12),
-            TextFormField(
+            TextFormField(scrollPadding: fieldScrollPadding, controller: _nick, decoration: const InputDecoration(labelText: '닉네임'), validator: _required, maxLength: 12),
+            TextFormField(scrollPadding: fieldScrollPadding, 
               controller: _age,
               decoration: const InputDecoration(labelText: '나이'),
               keyboardType: TextInputType.number,
@@ -193,9 +193,9 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             const SizedBox(height: 12),
             _choice('만나고 싶은 사람', _lookingFor, (v) => setState(() => _lookingFor = v)),
             const SizedBox(height: 16),
-            TextFormField(controller: _area, decoration: const InputDecoration(labelText: '지역 (예: 서울 마포)'), validator: _required, maxLength: 30),
-            TextFormField(controller: _job, decoration: const InputDecoration(labelText: '하는 일'), validator: _required, maxLength: 30),
-            TextFormField(
+            TextFormField(scrollPadding: fieldScrollPadding, controller: _area, decoration: const InputDecoration(labelText: '지역 (예: 서울 마포)'), validator: _required, maxLength: 30),
+            TextFormField(scrollPadding: fieldScrollPadding, controller: _job, decoration: const InputDecoration(labelText: '하는 일'), validator: _required, maxLength: 30),
+            TextFormField(scrollPadding: fieldScrollPadding, 
               controller: _intro,
               decoration: const InputDecoration(labelText: '소개글'),
               minLines: 3,
@@ -238,7 +238,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             if (_customQuestion)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: TextFormField(
+                child: TextFormField(scrollPadding: fieldScrollPadding, 
                   controller: _question,
                   autofocus: _question.text.isEmpty,
                   decoration: const InputDecoration(labelText: '내 첫 질문', hintText: '예: 요즘 제일 맛있게 먹은 음식은?'),
@@ -251,6 +251,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               onPressed: _busy ? null : _save,
               child: _busy ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('저장하기'),
             ),
+            SizedBox(height: keyboardSpacer),
           ],
         ),
       ),

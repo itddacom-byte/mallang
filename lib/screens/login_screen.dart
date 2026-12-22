@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuthException;
 import 'package:material_ui/material_ui.dart';
 
 import '../data/repo.dart';
+import 'widgets.dart';
 
 /// 이메일 가입·로그인. 처음 온 사람은 가입 화면부터 봅니다.
 class LoginScreen extends StatefulWidget {
@@ -121,14 +122,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ],
               const SizedBox(height: 24),
-              TextField(
+              TextField(scrollPadding: fieldScrollPadding, 
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 autofillHints: const [AutofillHints.email],
                 decoration: const InputDecoration(labelText: '이메일'),
               ),
               const SizedBox(height: 12),
-              TextField(
+              TextField(scrollPadding: fieldScrollPadding, 
                 controller: _pw,
                 obscureText: true,
                 autofillHints: [_signUp ? AutofillHints.newPassword : AutofillHints.password],
@@ -137,7 +138,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               if (_signUp) ...[
                 const SizedBox(height: 12),
-                TextField(
+                TextField(scrollPadding: fieldScrollPadding, 
                   controller: _pw2,
                   obscureText: true,
                   autofillHints: const [AutofillHints.newPassword],
@@ -159,6 +160,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Text(_signUp ? '이미 계정이 있어요' : '처음이에요, 가입할게요'),
               ),
               if (!_signUp) TextButton(onPressed: _reset, child: const Text('비밀번호를 잊었어요')),
+
+              SizedBox(height: keyboardSpacer),
             ],
           ),
         ),
