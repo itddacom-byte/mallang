@@ -109,6 +109,9 @@ class Repo {
   final _photoCache = <String, Uint8List>{};
 
   /// 사진 바이트를 보안 규칙을 거쳐 받습니다 (외부로 새는 다운로드 URL을 만들지 않습니다).
+  /// 체험판 전용: 고른 사진을 메모리에만 두고 경로를 돌려줍니다. 실제 앱은 저장할 때 Storage 에 올립니다.
+  String addPickedPhoto(Uint8List bytes) => throw UnsupportedError('demo only');
+
   Future<Uint8List?> photo(String path) async {
     final hit = _photoCache[path];
     if (hit != null) return hit;

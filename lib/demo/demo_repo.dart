@@ -412,6 +412,14 @@ class DemoRepo extends Repo {
 
   final _photoCache = <String, Uint8List>{};
 
+  /// 체험판: 갤러리에서 고른 사진을 기기 밖으로 보내지 않고 메모리에만 둡니다.
+  @override
+  String addPickedPhoto(Uint8List bytes) {
+    final path = 'picked/${_photoCache.length}_${DateTime.now().millisecondsSinceEpoch}';
+    _photoCache[path] = bytes;
+    return path;
+  }
+
   @override
   Future<Uint8List?> photo(String path) async {
     final hit = _photoCache[path];

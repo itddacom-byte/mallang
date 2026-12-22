@@ -38,18 +38,53 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
 
   Future<void> _addPhoto() async {
     if (Repo.instance.isDemo) {
-      // 체험판은 휴대폰 사진 대신 예시 그림을 넣습니다.
-      final base = _gender == 'm' ? 'me' : 'mef';
-      final next = ['demo/${base}_1.jpg', 'demo/${base}_2.jpg'].where((p) => !_photos.contains(p)).firstOrNull;
-      if (next == null) {
-        toast(context, '체험판에서는 예시 사진 2장까지만 넣을 수 있어요.');
-      } else {
-        setState(() => _photos.add(next));
-      }
+      await _addDemoPhoto();
       return;
     }
     final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1440, imageQuality: 85);
     if (x != null) setState(() => _photos.add(File(x.path)));
+  }
+
+  /// 체험판: 갤러리에서 고르거나(사진은 이 화면 안에만 있고 어디에도 올라가지 않아요) 예시 그림을 넣습니다.
+  Future<void> _addDemoPhoto() async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: Colors.white,
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            leading: const Icon(Icons.photo_library_outlined),
+            title: const Text('갤러리에서 고르기'),
+            subtitle: const Text('체험판에서는 사진이 어디에도 올라가지 않아요'),
+            onTap: () => Navigator.pop(c, 'gallery'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.face_retouching_natural_outlined),
+            title: const Text('예시 사진 넣기'),
+            onTap: () => Navigator.pop(c, 'sample'),
+          ),
+        ]),
+      ),
+    );
+    if (choice == 'sample') {
+      final base = _gender == 'm' ? 'me' : 'mef';
+      final next = ['demo/${base}_1.jpg', 'demo/${base}_2.jpg'].where((p) => !_photos.contains(p)).firstOrNull;
+      if (next == null) {
+        if (mounted) toast(context, '예시 사진은 2장까지 있어요. 갤러리에서 골라 보세요.');
+      } else {
+        setState(() => _photos.add(next));
+      }
+    } else if (choice == 'gallery') {
+      try {
+        final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1440, imageQuality: 85);
+        if (x == null) return;
+        final path = Repo.instance.addPickedPhoto(await x.readAsBytes());
+        if (mounted) setState(() => _photos.add(path));
+      } catch (_) {
+        if (mounted) toast(context, '이 화면에서는 갤러리를 열 수 없어요. 예시 사진을 넣어 보세요.');
+      }
+    }
   }
 
   Future<void> _save() async {
