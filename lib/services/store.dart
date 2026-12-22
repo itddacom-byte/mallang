@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:in_app_purchase/in_app_purchase.dart';
 
+import '../config.dart';
 import '../data/repo.dart';
 
 /// 하트 상품 (스토어 콘솔에 같은 id로 '소모성' 상품을 만드세요. 서버 PRODUCTS 와 같아야 합니다)
@@ -30,6 +31,37 @@ class HeartStore {
     return list;
   }
 
+  /// "나에게 관심 있는 사람 보기" 구독 상품. 스토어에서 못 불러오면 null (화면은 임시 가격으로 보여 줍니다)
+  Future<ProductDetails?> loadPlus() async {
+    if (Repo.instance.isDemo || !await _iap.isAvailable()) return null;
+    _sub ??= _iap.purchaseStream.listen(_onPurchases, onError: (_) => onResult('결제 중 문제가 생겼어요.'));
+    final res = await _iap.queryProductDetails({AppConfig.plusProductId});
+    return res.productDetails.isEmpty ? null : res.productDetails.first;
+  }
+
+  Future<void> subscribe(ProductDetails? p) async {
+    if (Repo.instance.isDemo) {
+      await Repo.instance.verifySubscription(platform: 'demo', productId: AppConfig.plusProductId, token: 'demo');
+      onResult('체험판이라 결제 없이 구독을 켰어요. 출시 버전에서는 스토어 결제 창이 떠요.');
+      return;
+    }
+    if (p == null) {
+      onResult('지금은 구독 상품을 불러올 수 없어요. 잠시 후 다시 시도해 주세요.');
+      return;
+    }
+    await _iap.buyNonConsumable(purchaseParam: PurchaseParam(productDetails: p));
+  }
+
+  /// 다른 휴대폰에서 산 구독을 이 계정에 다시 연결합니다 (iOS 심사 필수 버튼).
+  Future<void> restore() async {
+    if (Repo.instance.isDemo) {
+      onResult('체험판에서는 복원할 구매가 없어요.');
+      return;
+    }
+    _sub ??= _iap.purchaseStream.listen(_onPurchases, onError: (_) => onResult('결제 중 문제가 생겼어요.'));
+    await _iap.restorePurchases();
+  }
+
   Future<void> buy(ProductDetails p) async {
     if (Repo.instance.isDemo) {
       onResult('체험판에서는 실제 결제가 되지 않아요. 출시 버전에서는 스토어 결제 창이 떠요.');
@@ -54,8 +86,15 @@ class HeartStore {
             final token = Platform.isIOS
                 ? (p.purchaseID ?? '')
                 : p.verificationData.serverVerificationData;
+            final platform = Platform.isIOS ? 'ios' : 'android';
+            if (p.productID == AppConfig.plusProductId) {
+              await Repo.instance.verifySubscription(platform: platform, productId: p.productID, token: token);
+              onResult('구독이 시작됐어요. 나에게 관심 있는 사람을 볼 수 있어요.');
+              if (p.pendingCompletePurchase) await _iap.completePurchase(p);
+              continue;
+            }
             final hearts = await Repo.instance.verifyPurchase(
-              platform: Platform.isIOS ? 'ios' : 'android',
+              platform: platform,
               productId: p.productID,
               token: token,
             );

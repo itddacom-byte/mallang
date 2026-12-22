@@ -253,7 +253,27 @@ class Repo {
     await FirebaseAuth.instance.signOut();
   }
 
+  // ---------- 관심 표시 ----------
+
+  /// 둘러보기에서 ♡ 를 누르면 부릅니다 (무료).
+  Future<void> markInterest(String target) => _fn.httpsCallable('markInterest').call({'target': target});
+
+  /// 나에게 관심을 보인 사람. 구독 중이 아니면 숫자만 옵니다.
+  Future<Interested> interestedInMe() async {
+    final r = await _fn.httpsCallable('interestedInMe').call();
+    final d = Map<String, dynamic>.from(r.data as Map);
+    return Interested(
+      count: (d['count'] as num?)?.toInt() ?? 0,
+      plus: d['plus'] == true,
+      uids: [for (final u in (d['uids'] as List? ?? const [])) u as String],
+    );
+  }
+
   // ---------- 결제 ----------
+
+  /// 구독 결제를 서버가 스토어에 확인하고 구독을 켭니다.
+  Future<void> verifySubscription({required String platform, required String productId, required String token}) =>
+      _fn.httpsCallable('verifySubscription').call({'platform': platform, 'productId': productId, 'token': token});
 
   Future<int> verifyPurchase({required String platform, required String productId, required String token}) async {
     final r = await _fn

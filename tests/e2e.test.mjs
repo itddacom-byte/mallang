@@ -140,6 +140,37 @@ await t('하트가 부족하면 신청 불가', async () => {
   await denied(D.call('sendRequest', { to: e.uid, answer: '안녕하세요 반가워요' }));
 });
 
+// 관심 표시 + "나에게 관심 있는 사람 보기" 구독
+await t('관심 표시: 숫자는 보이지만 구독 전엔 누구인지 안 보임', async () => {
+  await C.call('markInterest', { target: B.uid });
+  await D.call('markInterest', { target: B.uid });
+  await D.call('markInterest', { target: B.uid }); // 두 번 눌러도 한 번
+  const r = await B.call('interestedInMe', {});
+  assert.equal(r.count, 2);
+  assert.equal(r.plus, false);
+  assert.deepEqual(r.uids, []);
+});
+await t('자기 자신에게 관심 표시 불가', () => denied(A.call('markInterest', { target: A.uid })));
+await t('관심 기록은 앱에서 직접 읽거나 쓸 수 없음', async () => {
+  await denied(getDoc(doc(B.db, 'interests', B.uid, 'from', C.uid)));
+  await denied(setDoc(doc(A.db, 'interests', B.uid, 'from', A.uid), { by: A.uid, at: serverTimestamp() }));
+});
+await t('구독 상태를 스스로 켤 수 없음', () => denied(updateDoc(doc(B.db, 'private', B.uid), { plus: { until: new Date(Date.now() + 864e5) } })));
+await t('알 수 없는 구독 상품은 거절', () => denied(B.call('verifySubscription', { platform: 'android', productId: 'hearts_15', token: 'x' })));
+await t('구독 중이면 누가 관심을 보였는지 보임', async () => {
+  await adb.doc(`private/${B.uid}`).set({ plus: { productId: 'plus_monthly', until: admin.Timestamp.fromMillis(Date.now() + 864e5) } }, { merge: true });
+  const r = await B.call('interestedInMe', {});
+  assert.equal(r.plus, true);
+  assert.deepEqual(new Set(r.uids), new Set([C.uid, D.uid]));
+});
+await t('구독이 끝나면 다시 숨김', async () => {
+  await adb.doc(`private/${B.uid}`).set({ plus: { until: admin.Timestamp.fromMillis(Date.now() - 1000) } }, { merge: true });
+  const r = await B.call('interestedInMe', {});
+  assert.equal(r.plus, false);
+  assert.deepEqual(r.uids, []);
+  assert.equal(r.count, 2);
+});
+
 await t('사진: 본인 업로드, 다른 사용자 열람', async () => {
   await uploadBytes(ref(A.st, `photos/${A.uid}/1.jpg`), new Uint8Array([1, 2, 3]), { contentType: 'image/jpeg' });
   await getBytes(ref(B.st, `photos/${A.uid}/1.jpg`));
@@ -178,6 +209,7 @@ await t('회원 탈퇴: 프로필·지갑·대화 삭제', async () => {
   assert.equal((await adb.doc(`users/${C.uid}`).get()).exists, false);
   assert.equal((await adb.doc(`private/${C.uid}`).get()).exists, false);
   assert.equal((await adb.doc(`matches/${CB}`).get()).exists, false);
+  assert.equal((await adb.doc(`interests/${B.uid}/from/${C.uid}`).get()).exists, false);
 });
 
 for (const r of results) console.log(r.join(' | '));

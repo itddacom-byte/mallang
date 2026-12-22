@@ -86,24 +86,17 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   }
 
   Future<void> _request(Profile p) async {
-    final w = widget.wallet;
-    if (w.usedToday >= AppConfig.dailyLimit) {
-      toast(context, '오늘은 ${AppConfig.dailyLimit}번 모두 신청했어요. 내일 다시 만나요.');
-      return;
-    }
-    if (w.hearts < AppConfig.requestCost) {
-      Navigator.push(context, MaterialPageRoute(builder: (_) => const StoreScreen()));
-      return;
-    }
-    final sent = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => _RequestSheet(profile: p),
-    );
-    if (sent == true && mounted) {
-      toast(context, '${p.nick}님에게 한마디를 건넸어요. ${AppConfig.expireHours}시간 안에 답이 없으면 하트를 돌려드려요.');
-      setState(() => _idx++);
+    if (await startRequest(context, widget.wallet, p) && mounted) setState(() => _idx++);
+  }
+
+  /// ♡: 무료로 관심만 보내고 다음 사람으로 넘어갑니다.
+  Future<void> _interest(Profile p) async {
+    setState(() => _idx++);
+    try {
+      await Repo.instance.markInterest(p.uid);
+      if (mounted) toast(context, '${p.nick}님에게 관심을 보냈어요.');
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
     }
   }
 
@@ -191,7 +184,22 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                         child: const Icon(Icons.close_rounded, color: Color(0xFF5E6678)),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 10),
+                    SizedBox.square(
+                      dimension: 56,
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size.square(56),
+                          shape: const CircleBorder(),
+                          side: const BorderSide(color: Color(0xFFF0C9AE)),
+                          backgroundColor: const Color(0xFFFFF6EF),
+                        ),
+                        onPressed: () => _interest(p),
+                        child: const Icon(Icons.favorite_rounded, color: Color(0xFFE07A3F)),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: FilledButton.icon(
                         onPressed: () => _request(p),
@@ -378,6 +386,28 @@ class _Label extends StatelessWidget {
         child: Text(text,
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFFB0773F), letterSpacing: 0.2)),
       );
+}
+
+/// 한마디 건네기: 한도·하트를 확인하고 답을 받아 신청합니다. 보냈으면 true.
+Future<bool> startRequest(BuildContext context, Wallet w, Profile p) async {
+  if (w.usedToday >= AppConfig.dailyLimit) {
+    toast(context, '오늘은 ${AppConfig.dailyLimit}번 모두 신청했어요. 내일 다시 만나요.');
+    return false;
+  }
+  if (w.hearts < AppConfig.requestCost) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const StoreScreen()));
+    return false;
+  }
+  final sent = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (_) => _RequestSheet(profile: p),
+  );
+  if (sent == true && context.mounted) {
+    toast(context, '${p.nick}님에게 한마디를 건넸어요. ${AppConfig.expireHours}시간 안에 답이 없으면 하트를 돌려드려요.');
+  }
+  return sent == true;
 }
 
 class _RequestSheet extends StatefulWidget {

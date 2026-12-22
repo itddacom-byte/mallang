@@ -43,7 +43,14 @@ class CheotdaumApp extends StatelessWidget {
       scaffoldMessengerKey: messengerKey,
       theme: ThemeData(
         fontFamily: fontFamily,
-        colorScheme: ColorScheme.fromSeed(seedColor: brand, primary: brand, secondary: accent, tertiary: accent, surface: ground, surfaceContainer: ground),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: brand,
+          primary: brand,
+          secondary: accent,
+          tertiary: accent,
+          surface: ground,
+          surfaceContainer: ground,
+        ),
         scaffoldBackgroundColor: ground,
         appBarTheme: AppBarTheme(
           backgroundColor: ground,
@@ -53,7 +60,12 @@ class CheotdaumApp extends StatelessWidget {
           foregroundColor: ink,
           centerTitle: false,
           titleTextStyle: TextStyle(
-              fontFamily: fontFamily, fontSize: 19, fontWeight: FontWeight.w800, color: ink, letterSpacing: -0.4),
+            fontFamily: fontFamily,
+            fontSize: 19,
+            fontWeight: FontWeight.w800,
+            color: ink,
+            letterSpacing: -0.4,
+          ),
         ),
         // 버튼은 알약 모양, 높이 56
         filledButtonTheme: FilledButtonThemeData(
@@ -61,7 +73,12 @@ class CheotdaumApp extends StatelessWidget {
             minimumSize: const Size.fromHeight(56),
             backgroundColor: brand,
             shape: const StadiumBorder(),
-            textStyle: TextStyle(fontFamily: fontFamily, fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: -0.2),
+            textStyle: TextStyle(
+              fontFamily: fontFamily,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.2,
+            ),
           ),
         ),
         outlinedButtonTheme: OutlinedButtonThemeData(
@@ -76,24 +93,35 @@ class CheotdaumApp extends StatelessWidget {
           filled: true,
           fillColor: Colors.white,
           contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFE2DED6))),
-          enabledBorder:
-              OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFE2DED6))),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: brand, width: 1.5)),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: Color(0xFFE2DED6)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: Color(0xFFE2DED6)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: brand, width: 1.5),
+          ),
         ),
         navigationBarTheme: NavigationBarThemeData(
           backgroundColor: Colors.white,
           surfaceTintColor: Colors.transparent,
           indicatorColor: const Color(0xFFF3ECE3),
           height: 68,
-          labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
-                fontFamily: fontFamily,
-                fontSize: 12,
-                fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
-                color: s.contains(WidgetState.selected) ? ink : muted,
-              )),
+          labelTextStyle: WidgetStateProperty.resolveWith(
+            (s) => TextStyle(
+              fontFamily: fontFamily,
+              fontSize: 12,
+              fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+              color: s.contains(WidgetState.selected) ? ink : muted,
+            ),
+          ),
           iconTheme: WidgetStateProperty.resolveWith(
-              (s) => IconThemeData(color: s.contains(WidgetState.selected) ? brand : muted)),
+            (s) => IconThemeData(color: s.contains(WidgetState.selected) ? brand : muted),
+          ),
         ),
         tabBarTheme: const TabBarThemeData(
           labelColor: ink,
@@ -120,21 +148,37 @@ class AuthGate extends StatelessWidget {
       builder: (context, auth) {
         if (auth.connectionState == ConnectionState.waiting) return const _Loading();
         if (auth.data == null) return const _Welcome();
-        return StreamBuilder<Wallet>(
-          key: ValueKey(auth.data),
-          stream: Repo.instance.wallet(),
-          builder: (context, w) {
-            if (!w.hasData) return const _Loading();
-            if (!w.data!.consented) return const ConsentScreen();
-            return StreamBuilder<Profile?>(
-              stream: Repo.instance.myProfile(),
-              builder: (context, p) {
-                if (p.connectionState == ConnectionState.waiting) return const _Loading();
-                final me = p.data;
-                if (me == null || me.photos.isEmpty) return const ProfileEditScreen();
-                return HomeScreen(me: me, wallet: w.data!);
-              },
-            );
+        return _SignedIn(key: ValueKey(auth.data));
+      },
+    );
+  }
+}
+
+/// 로그인한 뒤: 지갑과 내 프로필을 한 번만 구독해서, 하트나 구독 상태가 바뀌어도 화면(탭)이 처음으로 돌아가지 않게 합니다.
+class _SignedIn extends StatefulWidget {
+  const _SignedIn({super.key});
+  @override
+  State<_SignedIn> createState() => _SignedInState();
+}
+
+class _SignedInState extends State<_SignedIn> {
+  final _wallet = Repo.instance.wallet();
+  late final _profile = Repo.instance.myProfile(); // 동의를 마친 뒤 처음 필요할 때 만듭니다
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<Wallet>(
+      stream: _wallet,
+      builder: (context, w) {
+        if (!w.hasData) return const _Loading();
+        if (!w.data!.consented) return const ConsentScreen();
+        return StreamBuilder<Profile?>(
+          stream: _profile,
+          builder: (context, p) {
+            if (p.connectionState == ConnectionState.waiting) return const _Loading();
+            final me = p.data;
+            if (me == null || me.photos.isEmpty) return const ProfileEditScreen();
+            return HomeScreen(me: me, wallet: w.data!);
           },
         );
       },
@@ -168,13 +212,13 @@ class _WelcomeState extends State<_Welcome> {
 
   @override
   Widget build(BuildContext context) => FutureBuilder<bool>(
-        future: _seen,
-        builder: (context, s) {
-          if (!s.hasData) return const _Loading();
-          // 소개를 본 직후에는 가입 화면부터, 다시 찾은 사람에게는 로그인 화면부터
-          return s.data! ? LoginScreen(startWithSignUp: _justOnboarded) : OnboardingScreen(onDone: _done);
-        },
-      );
+    future: _seen,
+    builder: (context, s) {
+      if (!s.hasData) return const _Loading();
+      // 소개를 본 직후에는 가입 화면부터, 다시 찾은 사람에게는 로그인 화면부터
+      return s.data! ? LoginScreen(startWithSignUp: _justOnboarded) : OnboardingScreen(onDone: _done);
+    },
+  );
 }
 
 class _Loading extends StatelessWidget {

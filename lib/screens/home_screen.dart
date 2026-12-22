@@ -7,6 +7,7 @@ import '../main.dart' show messengerKey;
 import '../services/push.dart';
 import 'chat_list_screen.dart';
 import 'discover_screen.dart';
+import 'likes_screen.dart';
 import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -20,6 +21,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
+  int _likes = 0;
 
   @override
   void initState() {
@@ -33,6 +35,12 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final pages = [
       DiscoverScreen(me: widget.me, wallet: widget.wallet),
+      LikesScreen(
+        wallet: widget.wallet,
+        onCount: (n) {
+          if (mounted && n != _likes) setState(() => _likes = n);
+        },
+      ),
       const ChatListScreen(),
       SettingsScreen(me: widget.me, wallet: widget.wallet),
     ];
@@ -41,10 +49,15 @@ class _HomeScreenState extends State<HomeScreen> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.favorite_outline), selectedIcon: Icon(Icons.favorite), label: '둘러보기'),
-          NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: '채팅'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: '내 정보'),
+        destinations: [
+          const NavigationDestination(icon: Icon(Icons.style_outlined), selectedIcon: Icon(Icons.style), label: '둘러보기'),
+          NavigationDestination(
+            icon: Badge(isLabelVisible: _likes > 0, label: Text('$_likes'), child: const Icon(Icons.favorite_outline)),
+            selectedIcon: Badge(isLabelVisible: _likes > 0, label: Text('$_likes'), child: const Icon(Icons.favorite)),
+            label: '받은 관심',
+          ),
+          const NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: '채팅'),
+          const NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: '내 정보'),
         ],
       ),
     );

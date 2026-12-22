@@ -3,6 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { getAuth } from 'firebase-admin/auth';
 import { REGION, db, matchRef, pairId, privateRef, requireAuth, userRef } from './core';
+import { deleteInterests } from './interest';
 
 /** 차단: 대화를 막고, 둘러보기에서 서로 보이지 않게 합니다. */
 export const blockUser = onCall({ region: REGION }, async (req) => {
@@ -37,6 +38,7 @@ export async function deleteUserData(uid: string): Promise<void> {
   const matches = await db.collection('matches').where('users', 'array-contains', uid).get();
   for (const m of matches.docs) await db.recursiveDelete(m.ref);
   await db.recursiveDelete(privateRef(uid));
+  await deleteInterests(uid);
   await db.collection('verifications').doc(uid).delete();
   await userRef(uid).delete();
 }

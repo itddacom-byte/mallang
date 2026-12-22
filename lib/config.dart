@@ -29,6 +29,20 @@ class AppConfig {
   /// Cloud Functions 지역 (functions/src/core.ts 의 REGION 과 같아야 합니다)
   static const functionsRegion = 'asia-northeast3';
 
+  /// "나에게 관심 있는 사람 보기" 구독 (스토어 콘솔에 같은 id로 '자동 갱신 구독' 상품을 만드세요.
+  /// functions/src/interest.ts 의 PLUS_PRODUCTS 와 같아야 합니다)
+  static const plusProductId = 'plus_monthly';
+
+  /// 가격이 정해지기 전까지 화면에 보여 줄 임시 가격. 실제 앱에서는 스토어에 등록한 가격이 대신 표시됩니다.
+  static const plusPriceFallback = '월 9,900원';
+  static const plusPriceIsTemporary = true;
+
+  /// 구독 관리(해지) 페이지
+  static const androidPackage = 'com.cheotdaum.app';
+  static const manageSubsAndroid =
+      'https://play.google.com/store/account/subscriptions?sku=$plusProductId&package=$androidPackage';
+  static const manageSubsIos = 'https://apps.apple.com/account/subscriptions';
+
   /// functions/src/core.ts 와 같은 값이어야 합니다.
   static const requestCost = 3;
   static const dailyLimit = 5;

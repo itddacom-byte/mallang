@@ -334,7 +334,13 @@ class DemoRepo extends Repo {
 
   @override
   Stream<Wallet> wallet() =>
-      _watch(() => Wallet(hearts: _hearts, usedToday: _usedToday, consented: _consented, locationOn: _locationOn));
+      _watch(() => Wallet(
+            hearts: _hearts,
+            usedToday: _usedToday,
+            consented: _consented,
+            locationOn: _locationOn,
+            plusUntil: _plusUntil,
+          ));
 
   @override
   Future<void> saveConsents({required bool marketing}) async {
@@ -418,6 +424,8 @@ class DemoRepo extends Repo {
   // ---------- 위치 (체험판: 정해 둔 거리) ----------
 
   bool _locationOn = false;
+  DateTime? _plusUntil;
+  final _liked = <String>{};
   static const _fakeKm = {
     'f1': 3,
     'f2': 15,
@@ -578,12 +586,35 @@ class DemoRepo extends Repo {
   Future<void> deleteAccount() async {
     // 체험판: 처음 상태로 되돌립니다.
     _signedIn = _consented = _hasProfile = _locationOn = false;
+    _plusUntil = null;
+    _liked.clear();
     _hearts = 9;
     _usedToday = 0;
     _verification = null;
     _matches.clear();
     _messages.clear();
     _blocked.clear();
+    _notify();
+  }
+
+  // ---------- 관심 표시 · 구독 ----------
+
+  @override
+  Future<void> markInterest(String target) async => _liked.add(target);
+
+  @override
+  Future<Interested> interestedInMe() async {
+    await Future.delayed(const Duration(milliseconds: 250));
+    if (!_hasProfile) return const Interested(count: 0, plus: false);
+    // 체험판: 아직 대화하지 않은 몇 명이 나에게 관심을 보낸 것으로 보여 줍니다.
+    final ids = (_me.lookingFor == 'f' ? ['f2', 'f5', 'f7'] : ['m4', 'm1']).where((id) => !_blocked.contains(id)).toList();
+    final plus = _plusUntil != null && _plusUntil!.isAfter(DateTime.now());
+    return Interested(count: ids.length, plus: plus, uids: plus ? ids : const []);
+  }
+
+  @override
+  Future<void> verifySubscription({required String platform, required String productId, required String token}) async {
+    _plusUntil = DateTime.now().add(const Duration(days: 30));
     _notify();
   }
 

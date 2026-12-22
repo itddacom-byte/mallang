@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../config.dart';
 import '../data/models.dart';
 import '../data/repo.dart';
+import 'plus_screen.dart';
 import 'profile_edit_screen.dart';
 import 'store_screen.dart';
 import 'verification_screen.dart';
@@ -59,6 +60,12 @@ class SettingsScreen extends StatelessWidget {
         title: const Text('하트 충전'),
         trailing: Text('${wallet.hearts}개'),
         onTap: () => _push(context, const StoreScreen()),
+      ),
+      ListTile(
+        leading: const Icon(Icons.auto_awesome_outlined),
+        title: const Text('받은 관심 보기 구독'),
+        trailing: Text(wallet.plus ? '구독 중' : '${AppConfig.plusPriceFallback}${AppConfig.plusPriceIsTemporary ? ' (임시)' : ''}'),
+        onTap: () => _push(context, const PlusScreen()),
       ),
       ListTile(leading: const Icon(Icons.edit_outlined), title: const Text('프로필 수정'), onTap: () => _push(context, ProfileEditScreen(initial: me))),
       ListTile(leading: const Icon(Icons.verified_user_outlined), title: const Text('셀카 인증'), onTap: () => _push(context, const VerificationScreen())),

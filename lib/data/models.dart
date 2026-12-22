@@ -133,13 +133,17 @@ class Message {
 
 /// 본인만 볼 수 있는 정보 (하트, 오늘 신청 수, 약관 동의)
 class Wallet {
-  Wallet({required this.hearts, required this.usedToday, required this.consented, this.locationOn = false});
+  Wallet({required this.hearts, required this.usedToday, required this.consented, this.locationOn = false, this.plusUntil});
   final int hearts;
   final int usedToday;
   final bool consented;
 
   /// 위치기반서비스 이용에 동의했는지 (거리 표시)
   final bool locationOn;
+
+  /// "나에게 관심 있는 사람 보기" 구독이 끝나는 때 (서버만 씁니다)
+  final DateTime? plusUntil;
+  bool get plus => plusUntil != null && plusUntil!.isAfter(DateTime.now());
 
   factory Wallet.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc, String today) {
     final d = doc.data() ?? const {};
@@ -150,8 +154,17 @@ class Wallet {
       usedToday: quota != null && quota['day'] == today ? (quota['count'] as num?)?.toInt() ?? 0 : 0,
       consented: consents?['terms'] == true && consents?['privacy'] == true && consents?['adult'] == true,
       locationOn: consents?['location'] == true,
+      plusUntil: ((d['plus'] as Map<String, dynamic>?)?['until'] as Timestamp?)?.toDate(),
     );
   }
+}
+
+/// 나에게 관심을 보인 사람. 누구인지(uids)는 구독 중일 때만 서버가 알려 줍니다.
+class Interested {
+  const Interested({required this.count, required this.plus, this.uids = const []});
+  final int count;
+  final bool plus;
+  final List<String> uids;
 }
 
 String pairId(String a, String b) => a.compareTo(b) < 0 ? '${a}_$b' : '${b}_$a';

@@ -52,6 +52,20 @@
 - [ ] Apple 루트 인증서를 `functions/certs/` 에 넣기 (그 폴더의 README 참고)
 - [ ] 샌드박스 계정(iOS), 라이선스 테스터(Android)로 실제 결제 → 하트 지급 확인
 
+### "받은 관심 보기" 구독
+- [ ] 가격 정하기 → `lib/config.dart` 의 `plusPriceFallback` 을 같은 값으로, `plusPriceIsTemporary = false` 로 바꾸기
+  (스토어에서 상품을 불러오면 앱은 스토어 가격을 보여 줍니다. 임시 가격은 상품을 못 불러올 때만 보여요)
+- [ ] 두 스토어에 **자동 갱신 구독** 상품 만들기: id `plus_monthly`, 기간 1개월
+  - Google Play: 수익 창출 > 정기 결제 > 기본 요금제(월간, 자동 갱신) 추가 후 활성화
+  - App Store Connect: 구독 그룹(예: "받은 관심 보기") 안에 만들기, 심사용 스크린샷과 설명 필요
+- [ ] 이용약관 제7조의2의 가격, 하루 관심 수 [30] 을 실제 값으로 채우기
+- [ ] **갱신 알림 연결 (출시 전 필수)**: 지금은 앱이 결제·복원할 때 서버가 만료일을 받아 옵니다.
+  매달 자동 갱신된 것을 서버가 알려면 Google Play 실시간 개발자 알림(RTDN, Pub/Sub)과
+  App Store Server Notifications V2 를 받아 `private/{uid}.plus.until` 을 늘리는 함수를 붙여야 합니다.
+  그 전까지는 앱을 켤 때 '구매 복원'을 자동으로 한 번 부르는 방식으로 대신할 수 있어요.
+- [ ] iOS 심사: 구독 화면에 가격·기간·자동 갱신 안내·이용약관·개인정보처리방침 링크·구매 복원 버튼이 있어야 해요 (이미 들어가 있음)
+- [ ] `firebase deploy --only firestore:indexes` (탈퇴할 때 보낸 관심을 지우는 색인)
+
 ## 5. 보안
 
 - [ ] Firebase App Check 켜기 (Android: Play Integrity, iOS: App Attest). 켠 뒤 Functions 와 Firestore 에 적용

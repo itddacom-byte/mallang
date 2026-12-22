@@ -3,5 +3,6 @@ export {
   onProfileCreated, onMessageCreated, onMatchWritten, onReportCreated, onVerificationUpdated,
 } from './triggers';
 export { blockUser, deleteAccount } from './account';
-export { verifyPurchase } from './purchases';
+export { verifyPurchase, verifySubscription } from './purchases';
 export { distances } from './location';
+export { markInterest, interestedInMe } from './interest';
