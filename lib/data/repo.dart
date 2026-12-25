@@ -255,6 +255,56 @@ class Repo {
         'sentAt': FieldValue.serverTimestamp(),
       });
 
+  // ---------- 음성·영상 통화 ----------
+  // 연결은 services/call_session.dart 가 하고, 여기서는 서버 함수와 신호 문서만 다룹니다.
+
+  CollectionReference<Map<String, dynamic>> get _calls => _db.collection('calls');
+
+  /// 통화를 겁니다. 돌려받는 iceServers 로 연결을 만들어요.
+  Future<({String callId, List<Map<String, dynamic>> iceServers})> startCall(String matchId, {required bool video}) async {
+    final r = await _fn.httpsCallable('startCall').call({'matchId': matchId, 'video': video});
+    final d = Map<String, dynamic>.from(r.data as Map);
+    return (callId: d['callId'] as String, iceServers: _ice(d['iceServers']));
+  }
+
+  Future<List<Map<String, dynamic>>> answerCall(String callId) async {
+    final r = await _fn.httpsCallable('answerCall').call({'callId': callId});
+    return _ice((r.data as Map)['iceServers']);
+  }
+
+  Future<void> endCall(String callId) => _fn.httpsCallable('endCall').call({'callId': callId});
+
+  static List<Map<String, dynamic>> _ice(Object? v) =>
+      [for (final e in (v as List? ?? const [])) Map<String, dynamic>.from(e as Map)];
+
+  Stream<CallInfo> call(String callId) => _calls.doc(callId).snapshots().map(CallInfo.fromDoc);
+
+  /// 나에게 걸려 오는 통화
+  Stream<List<CallInfo>> incomingCalls() => _calls
+      .where('callee', isEqualTo: uid)
+      .where('status', isEqualTo: 'ringing')
+      .snapshots()
+      .map((s) => s.docs.map(CallInfo.fromDoc).toList());
+
+  Future<void> setOffer(String callId, Map<String, dynamic> sdp) => _calls.doc(callId).update({'offer': sdp});
+  Future<void> setAnswer(String callId, Map<String, dynamic> sdp) => _calls.doc(callId).update({'answer': sdp});
+
+  Future<void> addCandidate(String callId, Map<String, dynamic> c) =>
+      _calls.doc(callId).collection('candidates').add({...c, 'from': uid});
+
+  /// 상대가 보낸 연결 후보
+  Stream<List<Map<String, dynamic>>> remoteCandidates(String callId) => _calls
+      .doc(callId)
+      .collection('candidates')
+      .snapshots()
+      .map((s) => [
+            for (final ch in s.docChanges)
+              if (ch.type == DocumentChangeType.added && ch.doc.data()?['from'] != uid) ch.doc.data()!,
+          ]);
+
+  /// 체험판 전용: 흉내 낸 통화가 끝나면 채팅에 기록을 남겨요. 실제 앱은 서버(endCall)가 남깁니다.
+  Future<void> demoCallEnded(String matchId, {required bool video, required int seconds, required bool answered}) async {}
+
   // ---------- 안전 ----------
 
   Future<void> report(String target, String reason, {String? detail, String? matchId}) =>

@@ -8,6 +8,7 @@ import {
 import { getFunctions, connectFunctionsEmulator, httpsCallable } from 'firebase/functions';
 import { getStorage, connectStorageEmulator, ref, uploadBytes, getBytes } from 'firebase/storage';
 import { createRequire } from 'node:module';
+import { query, where, getDocs } from 'firebase/firestore';
 import assert from 'node:assert/strict';
 
 process.env.GCLOUD_PROJECT = 'demo-mallang';
@@ -29,7 +30,7 @@ const blockOf = async (a, b) => (await adb.doc(`private/${a.uid}/blocks/${b.uid}
 
 const results = [];
 async function t(name, fn) {
-  try { await fn(); results.push(['ok', name]); } catch (e) { results.push(['FAIL', name, e.message]); }
+  try { await fn(); results.push(['ok', name]); } catch (e) { results.push(['FAIL', name, e.message, e.code ?? '', JSON.stringify(e.details ?? '')]); }
 }
 const denied = async (p) => { await assert.rejects(p); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -222,6 +223,33 @@ await t('접속 시각은 지금 시각으로만 저장', async () => {
   await updateDoc(doc(A.db, 'users', A.uid), { lastActive: serverTimestamp() });
   await denied(updateDoc(doc(A.db, 'users', A.uid), { lastActive: new Date(Date.now() + 864e5) }));
 });
+
+// 음성·영상 통화
+let CALL;
+await t('통화: 대화 중인 상대에게 걸고, 받는 사람에게 울림', async () => {
+  const r = await A.call('startCall', { matchId: AB, video: true });
+  CALL = r.callId;
+  assert.ok(r.iceServers.length >= 1);
+  const ring = await getDocs(query(collection(B.db, 'calls'), where('callee', '==', B.uid), where('status', '==', 'ringing')));
+  assert.equal(ring.docs.length, 1);
+});
+await t('통화: 제3자는 통화를 볼 수 없음', () => denied(getDoc(doc(C.db, 'calls', CALL))));
+await t('통화: 연결 신호는 자기 몫만', async () => {
+  await updateDoc(doc(A.db, 'calls', CALL), { offer: { type: 'offer', sdp: 'v=0' } });
+  await denied(updateDoc(doc(B.db, 'calls', CALL), { offer: { type: 'offer', sdp: 'x' } }));
+  await denied(updateDoc(doc(A.db, 'calls', CALL), { status: 'active' }));
+  await addDoc(collection(B.db, 'calls', CALL, 'candidates'), { from: B.uid, candidate: 'candidate:1', sdpMid: '0', sdpMLineIndex: 0 });
+  await denied(addDoc(collection(B.db, 'calls', CALL, 'candidates'), { from: A.uid, candidate: 'candidate:1', sdpMid: '0', sdpMLineIndex: 0 }));
+});
+await t('통화: 거는 사람은 받기 불가, 받는 사람이 받고 끊으면 채팅에 기록', async () => {
+  await denied(A.call('answerCall', { callId: CALL }));
+  await B.call('answerCall', { callId: CALL });
+  await updateDoc(doc(B.db, 'calls', CALL), { answer: { type: 'answer', sdp: 'v=0' } });
+  await A.call('endCall', { callId: CALL });
+  assert.equal((await adb.doc(`calls/${CALL}`).get()).get('status'), 'ended');
+  await until(async () => String((await adb.doc(`matches/${AB}`).get()).get('lastText')).includes('영상 통화'));
+});
+await t('통화: 대화하지 않은 사이는 걸 수 없음', () => denied(C.call('startCall', { matchId: [B.uid, C.uid].sort().join('_'), video: false })));
 
 await t('사진: 본인 업로드, 다른 사용자 열람', async () => {
   await uploadBytes(ref(A.st, `photos/${A.uid}/1.jpg`), new Uint8Array([1, 2, 3]), { contentType: 'image/jpeg' });

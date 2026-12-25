@@ -50,6 +50,7 @@ dependencies:
   flutter_contacts: ^2.6.4
   crypto: ^3.0.8
   screen_protector: ^1.5.3
+  flutter_webrtc: ^1.8.0
 
 dev_dependencies:
   flutter_test:

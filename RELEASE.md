@@ -78,6 +78,23 @@
 - [ ] 캡처 방지: 안드로이드는 스크린샷·녹화가 막혀요(FLAG_SECURE). 아이폰은 스크린샷에 앱 화면이 비어 보이게 하고 캡처하면 경고를 띄워요.
   아이폰은 완전히 막을 수 없어서 사진에 보는 사람 닉네임·회원 코드 워터마크를 깔아요. 실제 기기에서 한 번씩 확인하세요.
 
+## 4-2. 음성·영상 통화 (직접 운영)
+통화는 기기끼리 WebRTC 로 바로 연결하고, 연결이 막히는 곳(회사 와이파이, 일부 LTE)에서는 직접 띄운 중계 서버(TURN)를 거쳐요.
+- [ ] 중계 서버 1대 만들기: 작은 클라우드 서버(서울 지역)에 오픈소스 **coturn** 설치
+  - 포트 열기: 3478 TCP/UDP, 5349 TCP(TLS), 49152-65535 UDP
+  - `/etc/turnserver.conf` 핵심: `use-auth-secret`, `static-auth-secret=<긴 비밀값>`, `realm=<도메인>`, TLS 인증서(Let's Encrypt)
+  - 트래픽 요금은 서버 업체 기준이에요. 중계를 거치는 통화만 트래픽이 나가요
+- [ ] `functions/.env` 에 추가:
+  ```
+  TURN_URLS=turn:turn.<도메인>:3478,turns:turn.<도메인>:5349
+  TURN_SECRET=<coturn 의 static-auth-secret 과 같은 값>
+  ```
+  비워 두면 중계 없이(STUN 만) 연결을 시도해요. 같은 와이파이에서는 되지만 밖에서는 안 될 수 있어요
+- [ ] `firebase deploy --only firestore:indexes` (통화 중인지 확인하는 색인)
+- [ ] 실제 휴대폰 두 대로 확인: 와이파이↔LTE, 음성/영상, 받기/거절/40초 무응답, 통화 중 앱 전환
+- [ ] 알려진 한계: 앱이 완전히 꺼져 있으면 푸시 알림으로만 알려요 (전화 앱처럼 잠금 화면에서 울리게 하려면 CallKit·ConnectionService 연동이 추가로 필요)
+- [ ] Google Play: 카메라·마이크 권한 사용 이유 확인, 데이터 보안 양식에 "오디오·영상은 수집하지 않음" 표시
+
 ## 5. 보안
 
 - [ ] Firebase App Check 켜기 (Android: Play Integrity, iOS: App Attest). 켠 뒤 Functions 와 Firestore 에 적용

@@ -7,3 +7,4 @@ export { verifyPurchase, verifySubscription } from './purchases';
 export { distances } from './location';
 export { markInterest, interestedInMe } from './interest';
 export { registerPhone, setAvoidContacts } from './avoid';
+export { startCall, answerCall, endCall, callConfig } from './calls';

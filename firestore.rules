@@ -95,6 +95,32 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // 음성·영상 통화: 상태(울림·통화 중·끝)는 서버 함수만 바꾸고,
+    // 앱은 연결 신호만 씁니다. 거는 사람은 offer, 받는 사람은 answer, 각자 자기 후보(candidates)만.
+    match /calls/{callId} {
+      function c() { return get(/databases/$(database)/documents/calls/$(callId)).data; }
+      function sdp(v) { return v is map && v.keys().hasOnly(['type', 'sdp']) && v.type in ['offer', 'answer'] && str(v.sdp, 1, 20000); }
+      allow read: if signedIn() && (me() == resource.data.caller || me() == resource.data.callee);
+      allow update: if signedIn() && me() in resource.data.users
+        && resource.data.status in ['ringing', 'active']
+        && (
+          (me() == resource.data.caller && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['offer'])
+             && sdp(request.resource.data.offer))
+          || (me() == resource.data.callee && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer'])
+             && sdp(request.resource.data.answer))
+        );
+      allow create, delete: if false;
+
+      match /candidates/{id} {
+        allow read: if signedIn() && me() in c().users;
+        allow create: if signedIn() && me() in c().users && c().status in ['ringing', 'active']
+          && request.resource.data.keys().hasOnly(['from', 'candidate', 'sdpMid', 'sdpMLineIndex'])
+          && request.resource.data.from == me()
+          && str(request.resource.data.candidate, 1, 2000);
+        allow update, delete: if false;
+      }
+    }
+
     // purchases, interests(관심 표시), interestCounters, moderation 등 나머지는 서버 전용.
     // 구독 상태 private/{uid}.plus 도 clientKeys 에 없어서 서버만 씁니다.
     // 아는 사람 피하기: phoneIndex, private/{uid}/avoid, private/{uid}.phone 은 서버 전용.

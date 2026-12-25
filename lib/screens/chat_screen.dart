@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
 import '../data/repo.dart';
+import '../services/call_session.dart';
+import 'call_screen.dart';
 import 'report_sheet.dart';
 import 'widgets.dart';
 
@@ -32,6 +34,14 @@ class _ChatScreenState extends State<ChatScreen> {
       if (mounted) setState(() => _sending = false);
     }
   }
+
+  void _call({required bool video}) => Navigator.push(
+        context,
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => CallScreen(session: CallSession.outgoing(widget.matchId, video: video), other: widget.other),
+        ),
+      );
 
   Future<void> _menu(String action) async {
     final nav = Navigator.of(context);
@@ -81,6 +91,10 @@ class _ChatScreenState extends State<ChatScreen> {
               Text(widget.other.nick),
             ]),
             actions: [
+              if (m?.status == MatchStatus.active) ...[
+                IconButton(tooltip: '음성 통화', icon: const Icon(Icons.call_outlined), onPressed: () => _call(video: false)),
+                IconButton(tooltip: '영상 통화', icon: const Icon(Icons.videocam_outlined), onPressed: () => _call(video: true)),
+              ],
               PopupMenuButton<String>(
                 tooltip: '신고·차단',
                 onSelected: _menu,

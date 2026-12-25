@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../services/capture_guard.dart';
 import 'watermark.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +9,7 @@ import '../data/models.dart';
 import '../data/repo.dart';
 import '../main.dart' show messengerKey;
 import '../services/push.dart';
+import 'call_screen.dart';
 import 'chat_list_screen.dart';
 import 'discover_screen.dart';
 import 'likes_screen.dart';
@@ -29,8 +32,27 @@ class _HomeScreenState extends State<HomeScreen> {
   /// 접속 표시용: 앱을 열 때마다 마지막 접속 시각을 남깁니다.
   void _touch() => Repo.instance.touchActive().catchError((Object _) {});
 
+  StreamSubscription<List<CallInfo>>? _calls;
+  final _shownCalls = <String>{};
+
+  /// 걸려 온 통화가 있으면 받기 화면을 띄워요 (40초 안에 걸려 온 것만)
+  Future<void> _onIncoming(List<CallInfo> calls) async {
+    for (final c in calls) {
+      if (_shownCalls.contains(c.id)) continue;
+      if (c.createdAt != null && DateTime.now().difference(c.createdAt!).inSeconds > 40) continue;
+      _shownCalls.add(c.id);
+      final other = await Repo.instance.profile(c.caller);
+      if (other == null || !mounted) continue;
+      Navigator.push(
+        context,
+        MaterialPageRoute(fullscreenDialog: true, builder: (_) => IncomingCallScreen(call: c, other: other)),
+      );
+    }
+  }
+
   @override
   void dispose() {
+    _calls?.cancel();
     _life.dispose();
     super.dispose();
   }
@@ -42,6 +64,7 @@ class _HomeScreenState extends State<HomeScreen> {
     viewerMark.value = markFor(widget.me.nick, Repo.instance.uid);
     _touch();
     _life = AppLifecycleListener(onResume: _touch);
+    _calls = Repo.instance.incomingCalls().listen(_onIncoming, onError: (Object _) {});
     if (!Repo.instance.isDemo) {
       Push.start(messengerKey);
       CaptureGuard.start(messengerKey);

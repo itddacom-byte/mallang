@@ -145,6 +145,49 @@ class Message {
   }
 }
 
+/// 음성·영상 통화 한 건
+class CallInfo {
+  const CallInfo({
+    required this.id,
+    required this.matchId,
+    required this.caller,
+    required this.callee,
+    required this.video,
+    required this.status,
+    this.offer,
+    this.answer,
+    this.createdAt,
+  });
+  final String id;
+  final String matchId;
+  final String caller;
+  final String callee;
+  final bool video;
+
+  /// ringing, active, ended, declined, missed
+  final String status;
+  final Map<String, dynamic>? offer;
+  final Map<String, dynamic>? answer;
+  final DateTime? createdAt;
+
+  bool get over => status == 'ended' || status == 'declined' || status == 'missed';
+
+  factory CallInfo.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final d = doc.data() ?? const {};
+    return CallInfo(
+      id: doc.id,
+      matchId: d['matchId'] as String? ?? '',
+      caller: d['caller'] as String? ?? '',
+      callee: d['callee'] as String? ?? '',
+      video: d['video'] == true,
+      status: d['status'] as String? ?? 'ended',
+      offer: (d['offer'] as Map?)?.cast<String, dynamic>(),
+      answer: (d['answer'] as Map?)?.cast<String, dynamic>(),
+      createdAt: (d['createdAt'] as Timestamp?)?.toDate(),
+    );
+  }
+}
+
 /// 본인만 볼 수 있는 정보 (하트, 오늘 신청 수, 약관 동의)
 class Wallet {
   Wallet({required this.hearts, required this.usedToday, required this.consented, this.locationOn = false, this.plusUntil, this.phoneVerified = false, this.avoidCount = 0});

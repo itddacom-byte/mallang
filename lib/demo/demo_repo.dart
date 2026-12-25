@@ -665,6 +665,17 @@ class DemoRepo extends Repo {
     _notify();
   }
 
+  // ---------- 통화 (체험판) ----------
+
+  @override
+  Future<void> demoCallEnded(String matchId, {required bool video, required int seconds, required bool answered}) async {
+    final kind = video ? '영상 통화' : '음성 통화';
+    _say(matchId, 'me', answered ? '📞 $kind · ${seconds ~/ 60}분 ${seconds % 60}초' : '📞 $kind · 취소됨');
+  }
+
+  @override
+  Stream<List<CallInfo>> incomingCalls() => const Stream.empty();
+
   // ---------- 관심 표시 · 구독 ----------
 
   @override
