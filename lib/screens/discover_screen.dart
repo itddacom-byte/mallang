@@ -1,5 +1,6 @@
 import 'watermark.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../config.dart';
@@ -24,20 +25,49 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   /// 상대별 대략적인 거리(km). 위치를 켠 사람끼리만 있습니다.
   Map<String, int> _km = const {};
 
+  /// X 로 넘긴 직전 카드 (되돌리기용)
+  int? _undo;
+
+  /// 구독 중일 때만: 나에게 관심을 보낸 사람 (카드에 '나를 찜한 회원' 표시)
+  Set<String> _likedMe = const {};
+
+  DiscoverFilter _filter = const DiscoverFilter();
+
   Future<List<Profile>> _load() async {
-    final list = await Repo.instance.discover(widget.me);
+    _filter = await DiscoverFilter.load();
+    _undo = null;
+    var list = await Repo.instance.discover(widget.me);
+    _likedMe = widget.wallet.plus
+        ? await Repo.instance
+            .interestedInMe()
+            .then((i) => i.uids.toSet())
+            .catchError((Object _) => const <String>{})
+        : const {};
     if (!AppConfig.useLocation || !widget.wallet.locationOn) {
       _km = const {};
-      return list;
-    }
-    _km = await Repo.instance.distances([for (final p in list) p.uid]).catchError((Object _) => const <String, int>{});
-    // 가까운 사람 먼저, 거리를 모르는 사람은 뒤로 (같은 거리면 원래 순서)
-    final order = {for (var i = 0; i < list.length; i++) list[i].uid: i};
-    return list
-      ..sort((a, b) {
+    } else {
+      _km = await Repo.instance.distances([for (final p in list) p.uid]).catchError((Object _) => const <String, int>{});
+      // 가까운 사람 먼저, 거리를 모르는 사람은 뒤로 (같은 거리면 원래 순서)
+      final order = {for (var i = 0; i < list.length; i++) list[i].uid: i};
+      list.sort((a, b) {
         final c = (_km[a.uid] ?? 1 << 20).compareTo(_km[b.uid] ?? 1 << 20);
         return c != 0 ? c : order[a.uid]!.compareTo(order[b.uid]!);
       });
+    }
+    list = list.where((p) => _filter.accepts(p, _km[p.uid])).toList();
+    return list;
+  }
+
+  Future<void> _openFilter() async {
+    final f = await showModalBottomSheet<DiscoverFilter>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: Colors.white,
+      builder: (_) => _FilterSheet(initial: _filter, hasDistance: AppConfig.useLocation && widget.wallet.locationOn),
+    );
+    if (f == null) return;
+    await f.save();
+    _reload();
   }
 
   static String _today() {
@@ -87,12 +117,20 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   }
 
   Future<void> _request(Profile p) async {
-    if (await startRequest(context, widget.wallet, p) && mounted) setState(() => _idx++);
+    if (await startRequest(context, widget.wallet, p) && mounted) {
+      setState(() {
+        _undo = null;
+        _idx++;
+      });
+    }
   }
 
   /// ♡: 무료로 관심만 보내고 다음 사람으로 넘어갑니다.
   Future<void> _interest(Profile p) async {
-    setState(() => _idx++);
+    setState(() {
+      _undo = null; // 관심을 보낸 사람은 되돌리지 않아요
+      _idx++;
+    });
     try {
       await Repo.instance.markInterest(p.uid);
       if (mounted) toast(context, '${p.nick}님에게 관심을 보냈어요.');
@@ -118,6 +156,19 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 Text('오늘의 소개', style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.6)),
               ]),
             ),
+            _IconPill(
+              icon: Icons.undo_rounded,
+              tooltip: '되돌리기',
+              onTap: _undo == null
+                  ? null
+                  : () => setState(() {
+                        _idx = _undo!;
+                        _undo = null;
+                      }),
+            ),
+            const SizedBox(width: 6),
+            _IconPill(icon: Icons.tune_rounded, tooltip: '필터', dot: !_filter.isDefault, onTap: _openFilter),
+            const SizedBox(width: 6),
             _Stat(icon: Icons.favorite, text: '${w.hearts}'),
             const SizedBox(width: 6),
             _Stat(icon: Icons.send_rounded, text: '${AppConfig.dailyLimit - w.usedToday}/${AppConfig.dailyLimit}'),
@@ -168,7 +219,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 }
                 final p = list[_idx];
                 return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Expanded(child: ProfileCard(key: ValueKey(p.uid), profile: p, km: _km[p.uid])),
+                  Expanded(child: ProfileCard(key: ValueKey(p.uid), profile: p, km: _km[p.uid], likedMe: _likedMe.contains(p.uid))),
                   const SizedBox(height: 12),
                   Row(children: [
                     SizedBox.square(
@@ -181,7 +232,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           side: const BorderSide(color: Color(0xFFD9D5CC)),
                           backgroundColor: Colors.white,
                         ),
-                        onPressed: () => setState(() => _idx++),
+                        onPressed: () => setState(() => _undo = _idx++),
                         child: const Icon(Icons.close_rounded, color: Color(0xFF5E6678)),
                       ),
                     ),
@@ -227,8 +278,11 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
 
 /// 사진 넘겨보기 + 기본 정보 + 소개글
 class ProfileCard extends StatefulWidget {
-  const ProfileCard({super.key, required this.profile, this.km});
+  const ProfileCard({super.key, required this.profile, this.km, this.likedMe = false});
   final Profile profile;
+
+  /// 나에게 관심을 보낸 사람인지 (구독 중일 때만 true 로 넘어와요)
+  final bool likedMe;
 
   /// 대략적인 거리 (모르면 null)
   final int? km;
@@ -294,7 +348,17 @@ class _ProfileCardState extends State<ProfileCard> {
                   left: 14,
                   right: 14,
                   child: Row(children: [
-                    if (p.verified) const VerifiedBadge(),
+                    if (p.verified) ...[const VerifiedBadge(), const SizedBox(width: 6)],
+                    if (widget.likedMe)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(color: const Color(0xFFE07A3F), borderRadius: BorderRadius.circular(99)),
+                        child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(Icons.favorite_rounded, size: 13, color: Colors.white),
+                          SizedBox(width: 4),
+                          Text('나를 찜한 회원', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                        ]),
+                      ),
                     const Spacer(),
                     _Glass('응답률 ${p.responseRate}%'),
                   ]),
@@ -312,6 +376,21 @@ class _ProfileCardState extends State<ProfileCard> {
                         ]),
                         style: t.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: -0.5),
                       ),
+                      if (p.activeLabel != null) ...[
+                        const SizedBox(height: 4),
+                        Row(children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: p.activeLabel == '접속 중' ? const Color(0xFF3DD68C) : const Color(0xFFB9C0CC),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(p.activeLabel!, style: t.labelMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
+                        ]),
+                      ],
                       const SizedBox(height: 4),
                       Text(
                         [p.job, p.area, if (widget.km != null) (widget.km! <= 1 ? '1km 이내' : '${widget.km}km')].join('  ·  '),
@@ -488,4 +567,168 @@ class _Stat extends StatelessWidget {
           Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF1F2A44))),
         ]),
       );
+}
+
+class _IconPill extends StatelessWidget {
+  const _IconPill({required this.icon, required this.tooltip, required this.onTap, this.dot = false});
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onTap;
+  final bool dot;
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: tooltip,
+        child: Material(
+          color: Colors.white,
+          shape: const CircleBorder(side: BorderSide(color: Color(0xFFE8E4DC))),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: SizedBox.square(
+              dimension: 34,
+              child: Stack(alignment: Alignment.center, children: [
+                Icon(icon, size: 18, color: onTap == null ? const Color(0xFFC9CDD5) : const Color(0xFF1F2A44)),
+                if (dot)
+                  const Positioned(
+                    top: 6,
+                    right: 6,
+                    child: CircleAvatar(radius: 3.5, backgroundColor: Color(0xFFE07A3F)),
+                  ),
+              ]),
+            ),
+          ),
+        ),
+      );
+}
+
+/// 둘러보기 필터: 나이, 거리, 인증한 사람만. 휴대폰에 저장해요.
+class DiscoverFilter {
+  const DiscoverFilter({this.minAge = 19, this.maxAge = 60, this.maxKm, this.verifiedOnly = false});
+  final int minAge;
+  final int maxAge;
+
+  /// null 이면 거리 상관없이
+  final int? maxKm;
+  final bool verifiedOnly;
+
+  bool get isDefault => minAge == 19 && maxAge == 60 && maxKm == null && !verifiedOnly;
+
+  bool accepts(Profile p, int? km) =>
+      p.age >= minAge &&
+      (maxAge >= 60 || p.age <= maxAge) &&
+      (!verifiedOnly || p.verified) &&
+      (maxKm == null || km == null || km <= maxKm!);
+
+  static Future<DiscoverFilter> load() async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      final km = sp.getInt('f_maxKm') ?? 0;
+      return DiscoverFilter(
+        minAge: sp.getInt('f_minAge') ?? 19,
+        maxAge: sp.getInt('f_maxAge') ?? 60,
+        maxKm: km > 0 ? km : null,
+        verifiedOnly: sp.getBool('f_verified') ?? false,
+      );
+    } catch (_) {
+      return const DiscoverFilter();
+    }
+  }
+
+  Future<void> save() async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      await sp.setInt('f_minAge', minAge);
+      await sp.setInt('f_maxAge', maxAge);
+      await sp.setInt('f_maxKm', maxKm ?? 0);
+      await sp.setBool('f_verified', verifiedOnly);
+    } catch (_) {
+      // 저장하지 못해도 이번에는 적용돼요
+    }
+  }
+}
+
+class _FilterSheet extends StatefulWidget {
+  const _FilterSheet({required this.initial, required this.hasDistance});
+  final DiscoverFilter initial;
+  final bool hasDistance;
+  @override
+  State<_FilterSheet> createState() => _FilterSheetState();
+}
+
+class _FilterSheetState extends State<_FilterSheet> {
+  late RangeValues _age = RangeValues(widget.initial.minAge.toDouble(), widget.initial.maxAge.toDouble());
+  late int? _km = widget.initial.maxKm;
+  late bool _verified = widget.initial.verifiedOnly;
+  static const _kmSteps = [5, 10, 30, 50];
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final maxLabel = _age.end >= 60 ? '60세 이상' : '${_age.end.round()}세';
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('필터', style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 16),
+          Row(children: [
+            Text('나이', style: t.titleSmall),
+            const Spacer(),
+            Text('${_age.start.round()}세 ~ $maxLabel', style: const TextStyle(fontWeight: FontWeight.w700)),
+          ]),
+          RangeSlider(
+            values: _age,
+            min: 19,
+            max: 60,
+            divisions: 41,
+            activeColor: const Color(0xFFE07A3F),
+            onChanged: (v) => setState(() => _age = v),
+          ),
+          const SizedBox(height: 8),
+          Text('거리', style: t.titleSmall),
+          const SizedBox(height: 8),
+          if (!widget.hasDistance)
+            const Text('위치를 켜면 거리로 고를 수 있어요.', style: TextStyle(color: Color(0xFF5E6678)))
+          else
+            Wrap(spacing: 8, children: [
+              ChoiceChip(label: const Text('상관없음'), selected: _km == null, onSelected: (_) => setState(() => _km = null)),
+              for (final k in _kmSteps)
+                ChoiceChip(label: Text('${k}km 이내'), selected: _km == k, onSelected: (_) => setState(() => _km = k)),
+            ]),
+          const SizedBox(height: 8),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('셀카 인증한 사람만'),
+            value: _verified,
+            onChanged: (v) => setState(() => _verified = v),
+          ),
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => Navigator.pop(context, const DiscoverFilter()),
+                child: const Text('초기화'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 2,
+              child: FilledButton(
+                onPressed: () => Navigator.pop(
+                  context,
+                  DiscoverFilter(
+                    minAge: _age.start.round(),
+                    maxAge: _age.end.round(),
+                    maxKm: widget.hasDistance ? _km : null,
+                    verifiedOnly: _verified,
+                  ),
+                ),
+                child: const Text('적용하기'),
+              ),
+            ),
+          ]),
+        ]),
+      ),
+    );
+  }
 }

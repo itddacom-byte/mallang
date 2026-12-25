@@ -218,6 +218,11 @@ await t('기능을 끄면 다시 보임', async () => {
   assert.equal((await blockOf(A, E)).exists, false);
 });
 
+await t('접속 시각은 지금 시각으로만 저장', async () => {
+  await updateDoc(doc(A.db, 'users', A.uid), { lastActive: serverTimestamp() });
+  await denied(updateDoc(doc(A.db, 'users', A.uid), { lastActive: new Date(Date.now() + 864e5) }));
+});
+
 await t('사진: 본인 업로드, 다른 사용자 열람', async () => {
   await uploadBytes(ref(A.st, `photos/${A.uid}/1.jpg`), new Uint8Array([1, 2, 3]), { contentType: 'image/jpeg' });
   await getBytes(ref(B.st, `photos/${A.uid}/1.jpg`));

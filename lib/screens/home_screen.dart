@@ -24,12 +24,24 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
   int _likes = 0;
+  late final AppLifecycleListener _life;
+
+  /// 접속 표시용: 앱을 열 때마다 마지막 접속 시각을 남깁니다.
+  void _touch() => Repo.instance.touchActive().catchError((Object _) {});
+
+  @override
+  void dispose() {
+    _life.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
     // 사진 위에 흐리게 깔 '보는 사람' 표시, 캡처 방지
     viewerMark.value = markFor(widget.me.nick, Repo.instance.uid);
+    _touch();
+    _life = AppLifecycleListener(onResume: _touch);
     if (!Repo.instance.isDemo) {
       Push.start(messengerKey);
       CaptureGuard.start(messengerKey);

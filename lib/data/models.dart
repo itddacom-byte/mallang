@@ -16,6 +16,7 @@ class Profile {
     this.verified = false,
     this.responseRate = 100,
     this.active = true,
+    this.lastActive,
   });
 
   final String uid;
@@ -32,6 +33,18 @@ class Profile {
   final bool verified; // 서버만 씀
   final int responseRate; // 서버만 씀
   final bool active; // 서버만 씀 (신고 누적 시 false)
+  final DateTime? lastActive; // 마지막으로 앱을 연 때
+
+  /// 접속 표시: 10분 안이면 '접속 중', 하루 안이면 '오늘 접속', 사흘 안이면 '최근 접속'
+  String? get activeLabel {
+    final t = lastActive;
+    if (t == null) return null;
+    final ago = DateTime.now().difference(t);
+    if (ago.inMinutes < 10) return '접속 중';
+    if (ago.inHours < 24) return '오늘 접속';
+    if (ago.inHours < 72) return '최근 접속';
+    return null;
+  }
 
   factory Profile.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? const {};
@@ -50,6 +63,7 @@ class Profile {
       verified: d['verified'] as bool? ?? false,
       responseRate: (d['responseRate'] as num?)?.toInt() ?? 100,
       active: d['active'] as bool? ?? true,
+      lastActive: (d['lastActive'] as Timestamp?)?.toDate(),
     );
   }
 

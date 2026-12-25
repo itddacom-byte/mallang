@@ -234,9 +234,16 @@ class DemoRepo extends Repo {
         tags: tags,
         verified: ver,
         responseRate: rate,
+        lastActive: DateTime.now().subtract(Duration(minutes: _activeAgo[id] ?? 60 * 24 * 5)),
       );
     }
   }
+
+  /// 체험판: 사람마다 마지막 접속 (분 전)
+  static const _activeAgo = {'f1': 2, 'f2': 3, 'f3': 90, 'f5': 300, 'f7': 5, 'f8': 1, 'm1': 4, 'm2': 200, 'm4': 1};
+
+  @override
+  Future<void> touchActive() async {}
 
   /// 프로필을 처음 만들면, 만나고 싶은 성별에 맞춰 예시 대화·신청을 채웁니다.
   void _seedMatches(String lookingFor) {

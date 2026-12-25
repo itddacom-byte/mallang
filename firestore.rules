@@ -12,7 +12,7 @@ service cloud.firestore {
       function serverOnly() { return ['verified', 'responseRate', 'active']; }
       function valid(d) {
         return d.keys().hasOnly(['nick', 'age', 'gender', 'lookingFor', 'area', 'job', 'intro', 'question',
-                                 'photos', 'tags', 'updatedAt', 'verified', 'responseRate', 'active'])
+                                 'photos', 'tags', 'updatedAt', 'lastActive', 'verified', 'responseRate', 'active'])
           && str(d.nick, 1, 12)
           && d.age is int && d.age >= 19 && d.age <= 99
           && d.gender in ['m', 'f'] && d.lookingFor in ['m', 'f']
@@ -24,9 +24,13 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create: if signedIn() && me() == uid
         && !request.resource.data.keys().hasAny(serverOnly())
+        && (!('lastActive' in request.resource.data) || request.resource.data.lastActive == request.time)
         && valid(request.resource.data);
       allow update: if signedIn() && me() == uid
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(serverOnly())
+        // 접속 시각은 지금 시각으로만 바꿀 수 있어요 (늘 '접속 중'으로 꾸미지 못하게)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastActive'])
+            || request.resource.data.lastActive == request.time)
         && valid(request.resource.data);
       allow delete: if false; // 탈퇴는 deleteAccount 함수로
     }

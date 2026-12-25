@@ -188,6 +188,18 @@ class Repo {
     });
   }
 
+  // ---------- 접속 표시 ----------
+
+  DateTime? _lastTouch;
+
+  /// 앱을 열거나 다시 볼 때 부릅니다. 5분에 한 번만 저장해요.
+  Future<void> touchActive() async {
+    final now = DateTime.now();
+    if (_lastTouch != null && now.difference(_lastTouch!).inMinutes < 5) return;
+    _lastTouch = now;
+    await _user(uid).update({'lastActive': FieldValue.serverTimestamp()});
+  }
+
   // ---------- 둘러보기 ----------
 
   Future<List<Profile>> discover(Profile me) async {
