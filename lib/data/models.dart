@@ -133,7 +133,7 @@ class Message {
 
 /// 본인만 볼 수 있는 정보 (하트, 오늘 신청 수, 약관 동의)
 class Wallet {
-  Wallet({required this.hearts, required this.usedToday, required this.consented, this.locationOn = false, this.plusUntil});
+  Wallet({required this.hearts, required this.usedToday, required this.consented, this.locationOn = false, this.plusUntil, this.phoneVerified = false, this.avoidCount = 0});
   final int hearts;
   final int usedToday;
   final bool consented;
@@ -145,6 +145,10 @@ class Wallet {
   final DateTime? plusUntil;
   bool get plus => plusUntil != null && plusUntil!.isAfter(DateTime.now());
 
+  /// 아는 사람 피하기: 전화번호 인증을 마쳤는지, 피하고 있는 연락처 수
+  final bool phoneVerified;
+  final int avoidCount;
+
   factory Wallet.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc, String today) {
     final d = doc.data() ?? const {};
     final quota = d['quota'] as Map<String, dynamic>?;
@@ -155,6 +159,8 @@ class Wallet {
       consented: consents?['terms'] == true && consents?['privacy'] == true && consents?['adult'] == true,
       locationOn: consents?['location'] == true,
       plusUntil: ((d['plus'] as Map<String, dynamic>?)?['until'] as Timestamp?)?.toDate(),
+      phoneVerified: (d['phone'] as Map<String, dynamic>?)?['hash'] != null,
+      avoidCount: ((d['avoid'] as Map<String, dynamic>?)?['count'] as num?)?.toInt() ?? 0,
     );
   }
 }

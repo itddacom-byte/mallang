@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 	<dict>
+		<key>NSContactsUsageDescription</key>
+		<string>연락처에 있는 아는 사람과 서로 보이지 않게 하는 데만 사용합니다. 이름은 휴대폰 밖으로 보내지 않고, 번호는 알아볼 수 없는 값으로 바꿔 비교합니다.</string>
 		<key>NSLocationWhenInUseUsageDescription</key>
 		<string>가까운 사람과의 대략적인 거리를 보여 주는 데 사용합니다. 정확한 위치는 다른 사람에게 보이지 않습니다.</string>
 		<key>NSCameraUsageDescription</key>

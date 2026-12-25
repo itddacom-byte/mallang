@@ -6,3 +6,4 @@ export { blockUser, deleteAccount } from './account';
 export { verifyPurchase, verifySubscription } from './purchases';
 export { distances } from './location';
 export { markInterest, interestedInMe } from './interest';
+export { registerPhone, setAvoidContacts } from './avoid';

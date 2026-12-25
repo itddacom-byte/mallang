@@ -1,3 +1,4 @@
+import 'watermark.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -53,7 +54,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   @override
   void didUpdateWidget(DiscoverScreen old) {
     super.didUpdateWidget(old);
-    if (old.wallet.locationOn != widget.wallet.locationOn) _reload();
+    if (old.wallet.locationOn != widget.wallet.locationOn || old.wallet.avoidCount != widget.wallet.avoidCount) _reload();
   }
 
   Future<void> _turnOnLocation() async {
@@ -254,7 +255,7 @@ class _ProfileCardState extends State<ProfileCard> {
                 PageView.builder(
                   itemCount: p.photos.length,
                   onPageChanged: (i) => setState(() => _page = i),
-                  itemBuilder: (_, i) => StoragePhoto(path: p.photos[i]),
+                  itemBuilder: (_, i) => Watermark(child: StoragePhoto(path: p.photos[i])),
                 ),
                 // 아래쪽을 어둡게 해서 사진 위 글씨가 잘 보이게
                 const IgnorePointer(

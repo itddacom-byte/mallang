@@ -1,3 +1,4 @@
+import 'watermark.dart';
 import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
@@ -41,7 +42,7 @@ class _LikesScreenState extends State<LikesScreen> {
   @override
   void didUpdateWidget(LikesScreen old) {
     super.didUpdateWidget(old);
-    if (old.wallet.plus != widget.wallet.plus) _reload();
+    if (old.wallet.plus != widget.wallet.plus || old.wallet.avoidCount != widget.wallet.avoidCount) _reload();
   }
 
   void _openPlus() => Navigator.push(context, MaterialPageRoute(builder: (_) => const PlusScreen()));
@@ -269,7 +270,7 @@ class _PersonTile extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (p.photos.isNotEmpty) StoragePhoto(path: p.photos.first) else const ColoredBox(color: Color(0xFFE9EBEF)),
+            if (p.photos.isNotEmpty) Watermark(child: StoragePhoto(path: p.photos.first)) else const ColoredBox(color: Color(0xFFE9EBEF)),
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../config.dart';
 import '../data/models.dart';
+import '../data/phone.dart';
 import '../data/repo.dart';
 import '../main.dart' show messengerKey;
 
@@ -340,6 +341,8 @@ class DemoRepo extends Repo {
             consented: _consented,
             locationOn: _locationOn,
             plusUntil: _plusUntil,
+            phoneVerified: _phoneVerified,
+            avoidCount: _avoidCount,
           ));
 
   @override
@@ -513,7 +516,7 @@ class DemoRepo extends Repo {
     await Future.delayed(const Duration(milliseconds: 300));
     return _people.values
         .where((p) => p.gender == me.lookingFor)
-        .where((p) => !_blocked.contains(p.uid))
+        .where((p) => !_blocked.contains(p.uid) && !_avoided.contains(p.uid))
         .where((p) => _matches[p.uid] == null || _matches[p.uid]!.status == MatchStatus.expired)
         .toList();
   }
@@ -596,12 +599,62 @@ class DemoRepo extends Repo {
     _signedIn = _consented = _hasProfile = _locationOn = false;
     _plusUntil = null;
     _liked.clear();
+    _phoneVerified = false;
+    _avoidCount = 0;
+    _avoided.clear();
     _hearts = 9;
     _usedToday = 0;
     _verification = null;
     _matches.clear();
     _messages.clear();
     _blocked.clear();
+    _notify();
+  }
+
+  // ---------- 아는 사람 피하기 (체험판: 문자·연락처 없이 흉내) ----------
+
+  bool _phoneVerified = false;
+  int _avoidCount = 0;
+  final _avoided = <String>{};
+
+  /// 체험판 연락처에 들어 있는 회원 (번호 → 회원 id)
+  Map<String, String> get _memberNumbers =>
+      _me.lookingFor == 'f' ? {'+821000000101': 'f1', '+821000000105': 'f5'} : {'+821000000201': 'm4'};
+
+  @override
+  List<PhoneContact> demoContacts() {
+    showSnack('체험판이라 내 휴대폰 연락처 대신 예시 연락처를 보여 드려요.');
+    final members = _memberNumbers.entries
+        .map((e) => PhoneContact(name: '${_people[e.value]!.nick} (대학 동기)', numbers: [e.key]))
+        .toList();
+    const others = ['엄마', '아빠', '김민준 팀장', '이수진', '박지훈 (헬스장)', '최유나', '정태윤', '한소희 (회사)', '오세훈', '윤아름'];
+    return [
+      ...members,
+      for (var i = 0; i < others.length; i++) PhoneContact(name: others[i], numbers: ['+82100000${(300 + i).toString()}']),
+    ]..sort((a, b) => a.name.compareTo(b.name));
+  }
+
+  @override
+  Future<String> sendPhoneCode(String e164) async {
+    await Future.delayed(const Duration(milliseconds: 400));
+    showSnack('체험판이라 문자가 가지 않아요. 아무 숫자 6자리를 넣어 주세요.');
+    return 'demo';
+  }
+
+  @override
+  Future<void> confirmPhoneCode(String verificationId, String code) async {
+    if (!RegExp(r'^[0-9]{6}$').hasMatch(code)) throw const DemoNotice('숫자 6자리를 넣어 주세요.');
+    _phoneVerified = true;
+    _notify();
+  }
+
+  @override
+  Future<void> setAvoidContacts(List<String> e164s) async {
+    await Future.delayed(const Duration(milliseconds: 500));
+    _avoidCount = e164s.toSet().length;
+    _avoided
+      ..clear()
+      ..addAll([for (final n in e164s) ?_memberNumbers[n]]);
     _notify();
   }
 
@@ -615,7 +668,7 @@ class DemoRepo extends Repo {
     await Future.delayed(const Duration(milliseconds: 250));
     if (!_hasProfile) return const Interested(count: 0, plus: false);
     // 체험판: 아직 대화하지 않은 몇 명이 나에게 관심을 보낸 것으로 보여 줍니다.
-    final ids = (_me.lookingFor == 'f' ? ['f2', 'f5', 'f7'] : ['m4', 'm1']).where((id) => !_blocked.contains(id)).toList();
+    final ids = (_me.lookingFor == 'f' ? ['f2', 'f5', 'f7'] : ['m4', 'm1']).where((id) => !_blocked.contains(id) && !_avoided.contains(id)).toList();
     final plus = _plusUntil != null && _plusUntil!.isAfter(DateTime.now());
     return Interested(count: ids.length, plus: plus, uids: plus ? ids : const []);
   }
@@ -632,4 +685,6 @@ class DemoRepo extends Repo {
 }
 
 /// 체험판 안내용: 화면 아래에 짧게 띄웁니다.
-void showSnack(String m) => messengerKey.currentState?.showSnackBar(SnackBar(content: Text(m)));
+void showSnack(String m) => messengerKey.currentState
+  ?..hideCurrentSnackBar()
+  ..showSnackBar(SnackBar(content: Text(m)));

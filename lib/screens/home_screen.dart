@@ -1,3 +1,5 @@
+import '../services/capture_guard.dart';
+import 'watermark.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../config.dart';
@@ -26,9 +28,20 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    if (!Repo.instance.isDemo) Push.start(messengerKey);
+    // 사진 위에 흐리게 깔 '보는 사람' 표시, 캡처 방지
+    viewerMark.value = markFor(widget.me.nick, Repo.instance.uid);
+    if (!Repo.instance.isDemo) {
+      Push.start(messengerKey);
+      CaptureGuard.start(messengerKey);
+    }
     // 위치를 켠 사람은 앱을 켤 때마다 대략적인 위치를 새로 저장합니다.
     if (AppConfig.useLocation && widget.wallet.locationOn) Repo.instance.refreshLocation().catchError((Object _) {});
+  }
+
+  @override
+  void didUpdateWidget(HomeScreen old) {
+    super.didUpdateWidget(old);
+    if (old.me.nick != widget.me.nick) viewerMark.value = markFor(widget.me.nick, Repo.instance.uid);
   }
 
   @override

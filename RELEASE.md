@@ -66,6 +66,18 @@
 - [ ] iOS 심사: 구독 화면에 가격·기간·자동 갱신 안내·이용약관·개인정보처리방침 링크·구매 복원 버튼이 있어야 해요 (이미 들어가 있음)
 - [ ] `firebase deploy --only firestore:indexes` (탈퇴할 때 보낸 관심을 지우는 색인)
 
+## 4-1. 아는 사람 피하기 · 캡처 방지
+- [ ] Firebase 콘솔 > Authentication > 로그인 방법에서 **전화** 사용 설정
+  - Android: 앱 서명 SHA-1·SHA-256 을 Firebase 프로젝트에 등록 (Play 앱 서명 키 포함), Play Integrity API 사용 설정
+  - iOS: APNs 인증 키 업로드, Info.plist 에 REVERSED_CLIENT_ID URL 스킴 추가
+  - 문자 요금이 나와요 (Blaze 요금제). 남용을 막으려면 App Check 도 켜 두세요
+- [ ] 번호 해시용 비밀 값 정하기: `functions/.env` 에 `PHONE_PEPPER=<아무도 모르는 긴 문자열>` (한 번 정하면 바꾸지 마세요. 바꾸면 기존 등록이 맞지 않게 돼요)
+- [ ] `firebase deploy --only firestore:indexes` (연락처 비교 색인)
+- [ ] Google Play 데이터 보안 양식: 전화번호(계정 관리·기능), 연락처(앱 기능, 기기 밖으로는 해시만 전송) 신고
+- [ ] App Store 개인정보 라벨: 연락처, 전화번호 (추적에 쓰지 않음)
+- [ ] 캡처 방지: 안드로이드는 스크린샷·녹화가 막혀요(FLAG_SECURE). 아이폰은 스크린샷에 앱 화면이 비어 보이게 하고 캡처하면 경고를 띄워요.
+  아이폰은 완전히 막을 수 없어서 사진에 보는 사람 닉네임·회원 코드 워터마크를 깔아요. 실제 기기에서 한 번씩 확인하세요.
+
 ## 5. 보안
 
 - [ ] Firebase App Check 켜기 (Android: Play Integrity, iOS: App Attest). 켠 뒤 Functions 와 Firestore 에 적용

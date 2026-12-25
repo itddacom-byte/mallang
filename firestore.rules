@@ -93,5 +93,6 @@ service cloud.firestore {
 
     // purchases, interests(관심 표시), interestCounters, moderation 등 나머지는 서버 전용.
     // 구독 상태 private/{uid}.plus 도 clientKeys 에 없어서 서버만 씁니다.
+    // 아는 사람 피하기: phoneIndex, private/{uid}/avoid, private/{uid}.phone 은 서버 전용.
   }
 }

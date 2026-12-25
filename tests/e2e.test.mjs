@@ -17,6 +17,15 @@ const require = createRequire(new URL('../functions/package.json', import.meta.u
 const { expireDue } = require('./lib/requests.js'); // 예약 함수 본체를 직접 실행
 const admin = require('firebase-admin/firestore');
 const adb = admin.getFirestore();
+const adminAuth = require('firebase-admin/auth').getAuth();
+const { createHash } = await import('node:crypto');
+const digest = (p) => createHash('sha256').update(p).digest('hex');
+async function verifyPhone(u, phone) {
+  await adminAuth.updateUser(u.uid, { phoneNumber: phone });
+  await u.auth.currentUser.getIdToken(true);
+  return u.call('registerPhone', {});
+}
+const blockOf = async (a, b) => (await adb.doc(`private/${a.uid}/blocks/${b.uid}`).get());
 
 const results = [];
 async function t(name, fn) {
@@ -45,7 +54,7 @@ async function newUser(gender, lookingFor, nick) {
   await setDoc(doc(db, 'users', uid), profile);
   await until(async () => (await adb.doc(`private/${uid}`).get()).get('welcomed'));
   const call = (name, data) => httpsCallable(fns, name)(data).then((r) => r.data);
-  return { uid, db, st, call, profile };
+  return { uid, db, st, call, profile, auth };
 }
 const hearts = async (u) => (await adb.doc(`private/${u.uid}`).get()).get('hearts');
 
@@ -169,6 +178,44 @@ await t('구독이 끝나면 다시 숨김', async () => {
   assert.equal(r.plus, false);
   assert.deepEqual(r.uids, []);
   assert.equal(r.count, 2);
+});
+
+// 아는 사람 피하기
+await t('전화번호 인증 전에는 연락처를 올릴 수 없음', () => denied(A.call('setAvoidContacts', { hashes: [digest('+821000000000')] })));
+await t('토큰에 번호가 없으면 번호 등록 불가', () => denied(A.call('registerPhone', {})));
+await t('연락처에 있는 회원과 서로 숨김', async () => {
+  await verifyPhone(A, '+821011110001');
+  await verifyPhone(B, '+821011110002');
+  const r = await A.call('setAvoidContacts', { hashes: [digest('+821011110002'), digest('+821099999999')] });
+  assert.equal(r.count, 2);
+  assert.equal(r.hidden, undefined); // 회원 수는 알려 주지 않음
+  assert.equal((await blockOf(A, B)).get('reason'), 'contact');
+  assert.equal((await blockOf(B, A)).get('reason'), 'contact');
+  await denied(A.call('sendRequest', { to: B.uid, answer: '안녕하세요 반가워요' }));
+  await denied(B.call('markInterest', { target: A.uid }));
+});
+await t('연락처 목록과 번호 색인은 앱에서 읽거나 쓸 수 없음', async () => {
+  await denied(getDoc(doc(A.db, 'private', A.uid, 'avoid', 'list')));
+  await denied(updateDoc(doc(A.db, 'private', A.uid), { phone: { hash: 'x' } }));
+  await denied(getDoc(doc(A.db, 'phoneIndex', 'x')));
+});
+await t('잘못된 연락처 값은 거절', () => denied(A.call('setAvoidContacts', { hashes: ['010-1234-5678'] })));
+let E;
+await t('나중에 가입한 사람도 번호 인증하면 숨김', async () => {
+  E = await newUser('f', 'm', 'eee2');
+  await A.call('setAvoidContacts', { hashes: [digest('+821011110002'), digest('+821011110003')] });
+  assert.equal((await blockOf(A, E)).exists, false);
+  const r = await verifyPhone(E, '+821011110003');
+  assert.equal(r.hidden, undefined);
+  assert.equal((await blockOf(A, E)).get('reason'), 'contact');
+  assert.equal((await blockOf(E, A)).get('reason'), 'contact');
+});
+await t('기능을 끄면 다시 보임', async () => {
+  const r = await A.call('setAvoidContacts', { hashes: [] });
+  assert.equal(r.count, 0);
+  assert.equal((await blockOf(A, B)).exists, false);
+  assert.equal((await blockOf(B, A)).exists, false);
+  assert.equal((await blockOf(A, E)).exists, false);
 });
 
 await t('사진: 본인 업로드, 다른 사용자 열람', async () => {

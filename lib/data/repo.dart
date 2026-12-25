@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -9,6 +10,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import '../config.dart';
 import '../services/location.dart';
 import 'models.dart';
+import 'phone.dart';
 
 /// 서버 함수가 돌려준 오류를 사용자에게 보여줄 문장으로 바꿉니다.
 String friendlyError(Object e) {
@@ -276,6 +278,46 @@ class Repo {
       uids: [for (final u in (d['uids'] as List? ?? const [])) u as String],
     );
   }
+
+  // ---------- 아는 사람 피하기 ----------
+
+  /// 인증 문자를 보냅니다. 돌려받은 값을 [confirmPhoneCode] 에 넘기세요.
+  Future<String> sendPhoneCode(String e164) {
+    final done = Completer<String>();
+    FirebaseAuth.instance.verifyPhoneNumber(
+      phoneNumber: e164,
+      verificationCompleted: (_) {},
+      verificationFailed: (e) {
+        if (!done.isCompleted) done.completeError(DemoNotice(e.message ?? '인증 문자를 보내지 못했어요.'));
+      },
+      codeSent: (id, _) {
+        if (!done.isCompleted) done.complete(id);
+      },
+      codeAutoRetrievalTimeout: (_) {},
+    );
+    return done.future;
+  }
+
+  /// 문자로 받은 번호를 확인해 이 계정에 전화번호를 연결하고, 서버에 등록합니다.
+  Future<void> confirmPhoneCode(String verificationId, String code) async {
+    final cred = PhoneAuthProvider.credential(verificationId: verificationId, smsCode: code);
+    final user = FirebaseAuth.instance.currentUser!;
+    if (user.phoneNumber == null) {
+      await user.linkWithCredential(cred);
+    } else {
+      await user.updatePhoneNumber(cred);
+    }
+    await user.getIdToken(true); // 토큰에 전화번호가 들어가야 서버가 읽을 수 있어요
+    await _fn.httpsCallable('registerPhone').call();
+  }
+
+  /// 피할 연락처를 등록합니다. 번호는 기기에서 해시로 바꾼 뒤에만 보냅니다. 빈 목록이면 끕니다.
+  Future<void> setAvoidContacts(List<String> e164s) => _fn
+      .httpsCallable('setAvoidContacts')
+      .call({'hashes': e164s.map(phoneDigest).toSet().take(5000).toList()});
+
+  /// 체험판 전용 가짜 연락처 (실제 앱은 null)
+  List<PhoneContact>? demoContacts() => null;
 
   // ---------- 결제 ----------
 

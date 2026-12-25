@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../config.dart';
 import '../data/models.dart';
 import '../data/repo.dart';
+import 'avoid_screen.dart';
 import 'plus_screen.dart';
 import 'profile_edit_screen.dart';
 import 'store_screen.dart';
@@ -88,6 +89,35 @@ class SettingsScreen extends StatelessWidget {
             }
           },
         ),
+      const Divider(),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+        child: Text('개인정보 보호', style: t.labelLarge?.copyWith(color: const Color(0xFFB0773F))),
+      ),
+      ListTile(
+        leading: const Icon(Icons.person_off_outlined),
+        title: const Text('아는 사람 피하기'),
+        subtitle: Text(wallet.avoidCount > 0 ? '연락처 ${wallet.avoidCount}개와 서로 안 보여요' : '연락처에 있는 사람과 서로 안 보이게'),
+        trailing: Text(wallet.avoidCount > 0 ? '켜짐' : '꺼짐'),
+        onTap: () => _push(context, const AvoidScreen()),
+      ),
+      ListTile(
+        leading: const Icon(Icons.screenshot_monitor_outlined),
+        title: const Text('캡처 방지'),
+        subtitle: const Text('안드로이드는 캡처가 막히고, 사진에는 보는 사람의 닉네임이 흐리게 들어가요'),
+        trailing: const Text('켜짐'),
+        onTap: () => showDialog<void>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: const Text('캡처 방지'),
+            content: Text('• 안드로이드: 스크린샷과 화면 녹화가 막혀요.\n'
+                '• 아이폰: 스크린샷에 앱 화면이 비어 보이고, 캡처하면 경고가 떠요.\n'
+                '• 모든 사진에 보는 사람의 닉네임과 회원 코드가 흐리게 들어가서, 사진이 퍼지면 누가 찍었는지 알 수 있어요.'
+                '${Repo.instance.isDemo ? '\n\n체험판(웹)에서는 캡처를 막을 수 없어서 워터마크만 보여요.' : ''}'),
+            actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('확인'))],
+          ),
+        ),
+      ),
       const Divider(),
       ListTile(title: const Text('이용약관'), onTap: () => launchUrl(Uri.parse(AppConfig.termsUrl))),
       ListTile(title: const Text('개인정보처리방침'), onTap: () => launchUrl(Uri.parse(AppConfig.privacyUrl))),
