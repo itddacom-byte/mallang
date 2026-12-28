@@ -7,6 +7,15 @@ if (getApps().length === 0) initializeApp();
 export const db: Firestore = getFirestore();
 export const REGION = 'asia-northeast3'; // 서울
 
+/**
+ * 앱에서 부르는 함수 공통 설정. functions/.env 에 ENFORCE_APP_CHECK=true 를 넣고 배포하면
+ * 진짜 첫닿음 앱(App Check 토큰이 있는 요청)만 받아요. 콘솔에서 앱 등록을 마친 뒤에 켜세요.
+ */
+export const CALLABLE = {
+  region: REGION,
+  enforceAppCheck: process.env.ENFORCE_APP_CHECK === 'true',
+};
+
 /** 대화 신청 1회에 드는 하트 */
 export const REQUEST_COST = 3;
 /** 하루 대화 신청 한도 */

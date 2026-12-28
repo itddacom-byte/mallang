@@ -2,7 +2,7 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { defineString } from 'firebase-functions/params';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { createHmac } from 'node:crypto';
-import { REGION, db, matchRef, privateRef, requireAuth, userRef } from './core';
+import { db, matchRef, privateRef, requireAuth, userRef, CALLABLE } from './core';
 import { notify } from './triggers';
 
 /**
@@ -34,7 +34,7 @@ function iceServers(uid: string): IceServer[] {
 const callRef = (id: string) => db.collection('calls').doc(id);
 
 /** 통화 걸기 */
-export const startCall = onCall({ region: REGION }, async (req) => {
+export const startCall = onCall(CALLABLE, async (req) => {
   const uid = requireAuth(req);
   const { matchId, video } = (req.data ?? {}) as { matchId?: string; video?: boolean };
   if (!matchId) throw new HttpsError('invalid-argument', '대화를 알 수 없어요.');
@@ -69,13 +69,13 @@ export const startCall = onCall({ region: REGION }, async (req) => {
 });
 
 /** 받는 쪽이 연결에 쓸 서버 정보 */
-export const callConfig = onCall({ region: REGION }, async (req) => {
+export const callConfig = onCall(CALLABLE, async (req) => {
   const uid = requireAuth(req);
   return { iceServers: iceServers(uid) };
 });
 
 /** 통화 끝내기 · 거절 · 받지 않음. 끝난 통화는 채팅에 한 줄 남겨요. */
-export const endCall = onCall({ region: REGION }, async (req) => {
+export const endCall = onCall(CALLABLE, async (req) => {
   const uid = requireAuth(req);
   const { callId } = (req.data ?? {}) as { callId?: string };
   if (!callId) throw new HttpsError('invalid-argument', '통화를 알 수 없어요.');
@@ -102,7 +102,7 @@ export const endCall = onCall({ region: REGION }, async (req) => {
 });
 
 /** 받기: 받는 사람만, 울리는 중일 때만 */
-export const answerCall = onCall({ region: REGION }, async (req) => {
+export const answerCall = onCall(CALLABLE, async (req) => {
   const uid = requireAuth(req);
   const { callId } = (req.data ?? {}) as { callId?: string };
   if (!callId) throw new HttpsError('invalid-argument', '통화를 알 수 없어요.');

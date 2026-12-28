@@ -1,6 +1,6 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
-import { REGION, db, privateRef, requireAuth, userRef } from './core';
+import { db, privateRef, requireAuth, userRef, CALLABLE } from './core';
 
 /** "나에게 관심 있는 사람 보기" 구독 상품 id. 스토어 콘솔에 같은 id로 정기결제 상품을 만드세요. */
 export const PLUS_PRODUCTS = ['plus_monthly'];
@@ -18,7 +18,7 @@ export function plusActive(plus: unknown, now: number = Date.now()): boolean {
 }
 
 /** 둘러보기에서 ♡ 를 누르면 부릅니다. 무료이고, 상대에게는 누가 눌렀는지 구독자에게만 보입니다. */
-export const markInterest = onCall({ region: REGION }, async (req) => {
+export const markInterest = onCall(CALLABLE, async (req) => {
   const uid = requireAuth(req);
   const { target } = (req.data ?? {}) as { target?: string };
   if (!target || typeof target !== 'string' || target === uid) {
@@ -50,7 +50,7 @@ export const markInterest = onCall({ region: REGION }, async (req) => {
 });
 
 /** 나에게 관심을 보인 사람. 숫자는 누구나, 누구인지는 구독 중일 때만 돌려줍니다. */
-export const interestedInMe = onCall({ region: REGION }, async (req) => {
+export const interestedInMe = onCall(CALLABLE, async (req) => {
   const uid = requireAuth(req);
   const since = Timestamp.fromMillis(Date.now() - INTEREST_DAYS * 86400 * 1000);
   const [snap, priv] = await Promise.all([

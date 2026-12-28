@@ -7,7 +7,7 @@ import { AppStoreServerAPIClient, Environment, SignedDataVerifier } from '@apple
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { PRODUCTS, REGION, addHearts, db, privateRef, requireAuth } from './core';
+import { PRODUCTS, addHearts, db, privateRef, requireAuth, CALLABLE } from './core';
 import { PLUS_PRODUCTS } from './interest';
 
 // 배포 전에 `firebase functions:secrets:set` 과 .env 로 채웁니다. README의 "인앱 결제" 참고.
@@ -39,42 +39,57 @@ async function verifyAndroid(productId: string, token: string): Promise<Verified
 type VerifiedSub = { id: string; productId: string; until: number };
 
 /** 정기결제: subscriptionsv2 로 만료 시각을 확인하고, 처음 확인할 때 승인(acknowledge)합니다. */
-async function verifyAndroidSub(productId: string, token: string): Promise<VerifiedSub> {
-  const client = androidpublisher({
+/** 구독이 아직 혜택을 받는 상태인지 (해지 예약·유예 기간 포함) */
+export const ANDROID_SUB_OK = ['SUBSCRIPTION_STATE_ACTIVE', 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD', 'SUBSCRIPTION_STATE_CANCELED'];
+
+export function androidClient() {
+  return androidpublisher({
     version: 'v3',
     auth: new gauth.GoogleAuth({ scopes: ['https://www.googleapis.com/auth/androidpublisher'] }),
   });
+}
+export const androidPackage = () => ANDROID_PACKAGE.value();
+
+/** 구매 토큰은 갱신돼도 그대로라서, 한 구독을 한 계정에 묶는 열쇠로 씁니다. */
+export function androidSubId(token: string): string {
+  return `android_sub_${createHash('sha256').update(token).digest('hex').slice(0, 40)}`;
+}
+
+async function verifyAndroidSub(productId: string, token: string): Promise<VerifiedSub> {
+  const client = androidClient();
   const packageName = ANDROID_PACKAGE.value();
   const { data } = await client.purchases.subscriptionsv2.get({ packageName, token });
   const item = (data.lineItems ?? []).find((l) => l.productId === productId);
   if (!item?.expiryTime) throw new HttpsError('failed-precondition', '구독 정보를 찾을 수 없어요.');
-  const okStates = ['SUBSCRIPTION_STATE_ACTIVE', 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD', 'SUBSCRIPTION_STATE_CANCELED'];
-  if (!okStates.includes(data.subscriptionState ?? '')) throw new HttpsError('failed-precondition', '유효한 구독이 아니에요.');
+  if (!ANDROID_SUB_OK.includes(data.subscriptionState ?? '')) throw new HttpsError('failed-precondition', '유효한 구독이 아니에요.');
   if (data.acknowledgementState === 'ACKNOWLEDGEMENT_STATE_PENDING') {
     // 3일 안에 승인하지 않으면 Google이 자동 환불합니다.
     await client.purchases.subscriptions.acknowledge({ packageName, subscriptionId: productId, token, requestBody: {} });
   }
-  // 구매 토큰은 갱신돼도 그대로라서, 한 구독을 한 계정에 묶는 열쇠로 씁니다.
-  const id = `android_sub_${createHash('sha256').update(token).digest('hex').slice(0, 40)}`;
-  return { id, productId, until: Date.parse(item.expiryTime) };
+  return { id: androidSubId(token), productId, until: Date.parse(item.expiryTime) };
 }
 
 let verifier: SignedDataVerifier | null = null;
-async function verifyIos(transactionId: string): Promise<Verified & { until?: number }> {
-  const env = APPLE_ENV.value() === 'Production' ? Environment.PRODUCTION : Environment.SANDBOX;
-  const api = new AppStoreServerAPIClient(
-    APPLE_PRIVATE_KEY.value(), APPLE_KEY_ID.value(), APPLE_ISSUER_ID.value(), IOS_BUNDLE_ID.value(), env,
-  );
+/** Apple 이 서명한 결제·알림을 확인하는 도구. 루트 인증서는 functions/certs 에 둡니다. */
+export function appleVerifier(): SignedDataVerifier {
   if (!verifier) {
-    // Apple 루트 인증서(.cer)를 functions/certs 에 넣어 두세요.
+    const env = APPLE_ENV.value() === 'Production' ? Environment.PRODUCTION : Environment.SANDBOX;
     const dir = join(__dirname, '..', 'certs');
     const roots = readdirSync(dir).filter((f) => f.endsWith('.cer')).map((f) => readFileSync(join(dir, f)));
     const appId = APPLE_APP_ID.value() ? Number(APPLE_APP_ID.value()) : undefined;
     verifier = new SignedDataVerifier(roots, true, env, IOS_BUNDLE_ID.value(), appId);
   }
+  return verifier;
+}
+
+async function verifyIos(transactionId: string): Promise<Verified & { until?: number }> {
+  const env = APPLE_ENV.value() === 'Production' ? Environment.PRODUCTION : Environment.SANDBOX;
+  const api = new AppStoreServerAPIClient(
+    APPLE_PRIVATE_KEY.value(), APPLE_KEY_ID.value(), APPLE_ISSUER_ID.value(), IOS_BUNDLE_ID.value(), env,
+  );
   const info = await api.getTransactionInfo(transactionId);
   if (!info.signedTransactionInfo) throw new HttpsError('not-found', '결제 기록을 찾을 수 없어요.');
-  const tx = await verifier.verifyAndDecodeTransaction(info.signedTransactionInfo);
+  const tx = await appleVerifier().verifyAndDecodeTransaction(info.signedTransactionInfo);
   if (tx.revocationDate) throw new HttpsError('failed-precondition', '환불된 결제예요.');
   return {
     id: `ios_${tx.originalTransactionId ?? tx.transactionId}_${tx.transactionId}`,
@@ -88,7 +103,7 @@ async function verifyIos(transactionId: string): Promise<Verified & { until?: nu
  * 같은 결제로 두 번 받지 못하게 purchases/{id} 로 막습니다.
  */
 export const verifyPurchase = onCall(
-  { region: REGION, secrets: [APPLE_KEY_ID, APPLE_ISSUER_ID, APPLE_PRIVATE_KEY] },
+  { ...CALLABLE, secrets: [APPLE_KEY_ID, APPLE_ISSUER_ID, APPLE_PRIVATE_KEY] },
   async (req) => {
     const uid = requireAuth(req);
     const { platform, productId, token } = (req.data ?? {}) as { platform?: string; productId?: string; token?: string };
@@ -123,7 +138,7 @@ export const verifyPurchase = onCall(
  * 갱신될 때마다 앱이 다시 부르면 만료 시각이 늘어납니다. 같은 결제를 다른 계정에 쓰지 못하게 막습니다.
  */
 export const verifySubscription = onCall(
-  { region: REGION, secrets: [APPLE_KEY_ID, APPLE_ISSUER_ID, APPLE_PRIVATE_KEY] },
+  { ...CALLABLE, secrets: [APPLE_KEY_ID, APPLE_ISSUER_ID, APPLE_PRIVATE_KEY] },
   async (req) => {
     const uid = requireAuth(req);
     const { platform, productId, token } = (req.data ?? {}) as { platform?: string; productId?: string; token?: string };

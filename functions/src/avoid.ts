@@ -2,7 +2,7 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { defineString } from 'firebase-functions/params';
 import { FieldValue } from 'firebase-admin/firestore';
 import { createHash, createHmac } from 'node:crypto';
-import { REGION, db, privateRef, requireAuth } from './core';
+import { db, privateRef, requireAuth, CALLABLE } from './core';
 
 /**
  * 아는 사람 피하기.
@@ -66,7 +66,7 @@ async function membersOf(hashes: string[], me: string): Promise<Set<string>> {
  * 전화번호 인증을 마친 뒤 부릅니다. 번호는 Firebase 인증 토큰에서만 읽어서, 남의 번호로 등록할 수 없어요.
  * 이미 나를 연락처에 넣어 둔 회원이 있으면 바로 서로 숨깁니다.
  */
-export const registerPhone = onCall({ region: REGION }, async (req) => {
+export const registerPhone = onCall(CALLABLE, async (req) => {
   const uid = requireAuth(req);
   const phone = req.auth?.token.phone_number as string | undefined;
   if (!phone) throw new HttpsError('failed-precondition', '전화번호 인증을 먼저 해 주세요.');
@@ -87,7 +87,7 @@ export const registerPhone = onCall({ region: REGION }, async (req) => {
 });
 
 /** 연락처(해시) 목록을 새로 저장하고, 가입한 사람과 서로 숨깁니다. 빈 목록이면 기능을 끕니다. */
-export const setAvoidContacts = onCall({ region: REGION }, async (req) => {
+export const setAvoidContacts = onCall(CALLABLE, async (req) => {
   const uid = requireAuth(req);
   const raw = (req.data as { hashes?: unknown } | undefined)?.hashes;
   if (!Array.isArray(raw) || raw.length > MAX_CONTACTS || !raw.every((x) => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x))) {

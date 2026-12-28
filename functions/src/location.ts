@@ -1,5 +1,5 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
-import { REGION, db, privateRef, requireAuth } from './core';
+import { db, privateRef, requireAuth, CALLABLE } from './core';
 
 /** 두 좌표 사이 거리 (km, 하버사인 공식) */
 export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
@@ -29,7 +29,7 @@ const locOf = (d: FirebaseFirestore.DocumentData | undefined): Loc | null => {
  * 둘러보기 카드에 붙일 거리. 좌표는 서버만 읽고, 앱에는 대략적인 km 만 돌려줍니다.
  * 위치 이용에 동의하지 않았거나 위치가 없는 사람은 결과에서 빠집니다.
  */
-export const distances = onCall({ region: REGION }, async (req) => {
+export const distances = onCall(CALLABLE, async (req) => {
   const uid = requireAuth(req);
   const uids = (req.data as { uids?: unknown } | undefined)?.uids;
   if (!Array.isArray(uids) || uids.length > 60 || !uids.every((u) => typeof u === 'string' && u.length > 0 && u.length < 128)) {

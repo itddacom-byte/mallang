@@ -50,6 +50,7 @@ dependencies:
   crypto: ^3.0.8
   screen_protector: ^1.5.3
   flutter_webrtc: ^1.8.0
+  firebase_app_check: ^0.5.3
 
 dev_dependencies:
   flutter_test:

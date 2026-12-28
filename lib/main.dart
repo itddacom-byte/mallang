@@ -1,4 +1,6 @@
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -14,6 +16,12 @@ import 'screens/profile_edit_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  // 진짜 첫닿음 앱에서 온 요청인지 서버가 확인할 수 있게 합니다 (RELEASE.md 5번).
+  // 개발용 빌드는 디버그 토큰을 쓰고, 로그에 찍힌 토큰을 Firebase 콘솔에 등록하면 돼요.
+  await FirebaseAppCheck.instance.activate(
+    providerAndroid: kDebugMode ? const AndroidDebugProvider() : const AndroidPlayIntegrityProvider(),
+    providerApple: kDebugMode ? const AppleDebugProvider() : const AppleAppAttestWithDeviceCheckFallbackProvider(),
+  );
   runApp(const CheotdaumApp());
 }
 

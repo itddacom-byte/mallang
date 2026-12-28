@@ -18,7 +18,8 @@
 
 - [ ] `web_legal/terms.html`, `web_legal/privacy.html` 초안의 [대괄호] 부분(회사명, 시행일, 사업자 정보, 책임자)을 채우고 **법률 전문가 검토** 받기
 - [ ] `firebase deploy --only hosting` 으로 약관 페이지를 올리고, 나온 주소로 `lib/config.dart` 의 `termsUrl`, `privacyUrl` 바꾸기 (스토어 등록 정보에도 같은 주소 입력)
-- [ ] 개인정보처리방침에 적은 '신고 기록 탈퇴 후 1년 보관'을 지키도록, 1년 지난 신고 기록을 지우는 작업 만들기 (지금 코드는 신고 기록을 계속 보관)
+- [x] 신고 기록 탈퇴 후 1년 보관: 매일 새벽 4시에 `purgeOldReports` 가 지워요
+- [ ] **계정 삭제 안내 페이지** `web_legal/delete-account.html` 의 [대괄호]를 채우고, 호스팅 주소(`.../delete-account`)를 Play Console > 앱 콘텐츠 > 데이터 보안 > 계정 삭제 URL 에 넣기 (Google Play 필수)
 - [ ] 고객센터 이메일을 `lib/config.dart` 에 넣기
 - [ ] 국내 소개팅 앱 관련 규정(청소년 보호 등)을 법률 전문가와 확인
 - [ ] **위치기반서비스사업 신고** (방송통신위원회, 개인사업자도 가능, 무료): "가까운 사람 거리 보기" 기능 때문에 필요. 신고 전에는 출시하지 말 것. 기능을 빼려면 `lib/config.dart` 의 `useLocation` 을 `false` 로
@@ -59,10 +60,10 @@
   - Google Play: 수익 창출 > 정기 결제 > 기본 요금제(월간, 자동 갱신) 추가 후 활성화
   - App Store Connect: 구독 그룹(예: "받은 관심 보기") 안에 만들기, 심사용 스크린샷과 설명 필요
 - [ ] 이용약관 제7조의2의 가격, 하루 관심 수 [30] 을 실제 값으로 채우기
-- [ ] **갱신 알림 연결 (출시 전 필수)**: 지금은 앱이 결제·복원할 때 서버가 만료일을 받아 옵니다.
-  매달 자동 갱신된 것을 서버가 알려면 Google Play 실시간 개발자 알림(RTDN, Pub/Sub)과
-  App Store Server Notifications V2 를 받아 `private/{uid}.plus.until` 을 늘리는 함수를 붙여야 합니다.
-  그 전까지는 앱을 켤 때 '구매 복원'을 자동으로 한 번 부르는 방식으로 대신할 수 있어요.
+- [ ] **갱신·환불 알림 연결 (출시 전 필수)**: 코드는 들어 있어요 (`onPlayNotification`, `appleNotifications`). 콘솔에서 연결만 하세요.
+  - Google Play: Google Cloud 콘솔에서 Pub/Sub 주제 `play-billing` 을 만들고, `google-play-developer-notifications@system.gserviceaccount.com` 에 그 주제의 **게시자** 권한을 줘요. Play Console > 수익 창출 설정 > 실시간 개발자 알림에 `projects/<프로젝트 id>/topics/play-billing` 을 넣고 "테스트 알림 보내기"
+  - Apple: App Store Connect > 앱 > 앱 정보 > App Store 서버 알림에 **버전 2**로, 운영·샌드박스 주소 모두 `https://asia-northeast3-<프로젝트 id>.cloudfunctions.net/appleNotifications` 넣기
+  - 자동 갱신되면 만료일이 늘어나고, 환불되면 구독은 바로 끝나고 하트는 남은 만큼 회수돼요
 - [ ] iOS 심사: 구독 화면에 가격·기간·자동 갱신 안내·이용약관·개인정보처리방침 링크·구매 복원 버튼이 있어야 해요 (이미 들어가 있음)
 - [ ] `firebase deploy --only firestore:indexes` (탈퇴할 때 보낸 관심을 지우는 색인)
 
@@ -97,7 +98,11 @@
 
 ## 5. 보안
 
-- [ ] Firebase App Check 켜기 (Android: Play Integrity, iOS: App Attest). 켠 뒤 Functions 와 Firestore 에 적용
+- [ ] Firebase App Check 켜기: 앱 코드는 이미 Play Integrity(Android), App Attest(iOS)로 토큰을 받아요.
+  1. Firebase 콘솔 > App Check 에서 두 앱을 등록 (Android 는 앱 서명 SHA-256, iOS 는 팀 id)
+  2. 내부 테스트로 며칠 돌려 보고 콘솔의 "확인된 요청" 비율이 높으면 Firestore·Storage 의 **적용**을 켜기
+  3. `functions/.env` 에 `ENFORCE_APP_CHECK=true` 넣고 함수 다시 배포
+  - 개발용 빌드는 디버그 토큰을 써요. 실행 로그에 찍힌 토큰을 콘솔 > App Check > 디버그 토큰 관리에 넣기
 - [ ] Firebase 콘솔 > Authentication > 설정에서 이메일 열거 보호 켜기
 - [ ] Google Cloud 예산 알림 설정
 
@@ -112,6 +117,25 @@
 - [ ] Google Play **데이터 보안** 양식, App Store **개인정보 라벨** 작성 (2번의 수집 항목과 같게, 대략적인 위치 포함)
 - [ ] App Store 심사용 데모 계정 2개 준비해 심사 메모에 적기 (대화 신청·채팅을 해 볼 수 있게)
 - [ ] 심사 메모에 신고·차단 위치(채팅 화면 오른쪽 위 메뉴)와 운영자 신고 처리 방식(24시간 안 검토) 적기
+
+## 6-1. 앱 서명과 빌드
+- [ ] **출시 서명 키 만들기 (한 번만, 잃어버리면 안 돼요)**
+  ```bash
+  keytool -genkey -v -keystore ~/cheotdaum-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+  ```
+  `android/key.properties` 파일을 만들어 적기 (git 에 올라가지 않아요):
+  ```
+  storeFile=/Users/<이름>/cheotdaum-upload.jks
+  storePassword=<비밀번호>
+  keyAlias=upload
+  keyPassword=<비밀번호>
+  ```
+  키 파일과 비밀번호는 안전한 곳에 따로 백업. Play Console 에서는 "Play 앱 서명"을 쓰고, 이 키는 업로드 키가 돼요
+- [ ] Play 앱 서명 키와 업로드 키의 SHA-1·SHA-256 을 Firebase 프로젝트 설정 > Android 앱에 등록 (전화 로그인, App Check 에 필요)
+- [ ] `flutter build appbundle` → `build/app/outputs/bundle/release/app-release.aab` 를 Play Console 내부 테스트에 올리기
+- 참고: 2026-12-29 에 서버에서 출시용 APK 빌드가 끝까지 되는 것을 확인했어요 (Firebase 연결 전이라 실행은 못 해 봄)
+- [ ] iOS: Mac 에서 `cd ios && pod install` 후 Xcode 로 Archive. 최소 iOS 15. 통화가 앱 전환 중에도 이어지도록 Background Modes 에 Audio 를 넣어 두었어요 (심사 메모에 "음성·영상 통화" 라고 적기)
+- [ ] iOS 개인정보 매니페스트(PrivacyInfo.xcprivacy): Xcode > New File > App Privacy 로 만들고 추적 안 함, UserDefaults 사용 이유 CA92.1 선택
 
 ## 7. 출시 직전 확인
 

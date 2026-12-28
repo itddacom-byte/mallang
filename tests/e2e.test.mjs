@@ -290,6 +290,12 @@ await t('회원 탈퇴: 프로필·지갑·대화 삭제', async () => {
   assert.equal((await adb.doc(`private/${C.uid}`).get()).exists, false);
   assert.equal((await adb.doc(`matches/${CB}`).get()).exists, false);
   assert.equal((await adb.doc(`interests/${B.uid}/from/${C.uid}`).get()).exists, false);
+  // 신고 기록을 1년 뒤에 지우려고 탈퇴 시각만 남김
+  assert.equal((await adb.doc(`deletedUsers/${C.uid}`).get()).exists, true);
+});
+
+await t('탈퇴 기록은 앱에서 읽을 수 없음', async () => {
+  await denied(getDoc(doc(B.db, 'deletedUsers', C.uid)));
 });
 
 for (const r of results) console.log(r.join(' | '));

@@ -3,11 +3,11 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import {
   DAILY_LIMIT, EXPIRE_HOURS, REGION, REQUEST_COST,
-  addHearts, db, kstDay, matchRef, pairId, privateRef, recordResponse, requireAuth, userRef,
+  addHearts, db, kstDay, matchRef, pairId, privateRef, recordResponse, requireAuth, userRef, CALLABLE,
 } from './core';
 
 /** 대화 신청: 하트 차감, 하루 한도, 차단 확인, 대화방과 첫 메시지 생성을 한 번에 처리 */
-export const sendRequest = onCall({ region: REGION }, async (req) => {
+export const sendRequest = onCall(CALLABLE, async (req) => {
   const uid = requireAuth(req);
   const { to, answer } = (req.data ?? {}) as { to?: string; answer?: string };
   const text = (answer ?? '').trim();
@@ -57,7 +57,7 @@ export const sendRequest = onCall({ region: REGION }, async (req) => {
 });
 
 /** 받은 신청에 수락 또는 거절. 거절하면 신청한 사람에게 하트를 돌려줍니다. */
-export const respondRequest = onCall({ region: REGION }, async (req) => {
+export const respondRequest = onCall(CALLABLE, async (req) => {
   const uid = requireAuth(req);
   const { matchId, accept } = (req.data ?? {}) as { matchId?: string; accept?: boolean };
   if (typeof matchId !== 'string' || typeof accept !== 'boolean') throw new HttpsError('invalid-argument', '요청이 올바르지 않아요.');
