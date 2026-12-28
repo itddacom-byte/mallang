@@ -58,3 +58,9 @@ firebase-debug.log
 firestore-debug.log
 ui-debug.log
 *-debug.log
+
+# 출시 서명 키 (절대 올리지 마세요)
+android/key.properties
+*.jks
+*.keystore
+/android/build/
