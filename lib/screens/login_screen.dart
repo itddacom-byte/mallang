@@ -103,7 +103,7 @@ class _LoginScreenState extends State<LoginScreen> {
               Row(children: [
                 Image.asset('assets/brand/mark.png', height: 36),
                 const SizedBox(width: 10),
-                Text('또봄', style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w900)),
+                Text('첫닿음', style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w900)),
               ]),
               const SizedBox(height: 28),
               Text(_signUp ? '회원가입' : '다시 만나서 반가워요',

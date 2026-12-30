@@ -16,13 +16,13 @@ import 'screens/profile_edit_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  // 진짜 또봄 앱에서 온 요청인지 서버가 확인할 수 있게 합니다 (RELEASE.md 5번).
+  // 진짜 첫닿음 앱에서 온 요청인지 서버가 확인할 수 있게 합니다 (RELEASE.md 5번).
   // 개발용 빌드는 디버그 토큰을 쓰고, 로그에 찍힌 토큰을 Firebase 콘솔에 등록하면 돼요.
   await FirebaseAppCheck.instance.activate(
     providerAndroid: kDebugMode ? const AndroidDebugProvider() : const AndroidPlayIntegrityProvider(),
     providerApple: kDebugMode ? const AppleDebugProvider() : const AppleAppAttestWithDeviceCheckFallbackProvider(),
   );
-  runApp(const TtobomApp());
+  runApp(const CheotdaumApp());
 }
 
 /// 브랜드 색: 아이콘의 남색 선 + 주황 겹침
@@ -34,8 +34,8 @@ const muted = Color(0xFF5E6678);
 
 final messengerKey = GlobalKey<ScaffoldMessengerState>();
 
-class TtobomApp extends StatelessWidget {
-  const TtobomApp({super.key, this.home = const AuthGate(), this.fontFamily});
+class CheotdaumApp extends StatelessWidget {
+  const CheotdaumApp({super.key, this.home = const AuthGate(), this.fontFamily});
 
   /// 첫 화면. 체험판은 로그인 없이 바로 홈으로 갑니다.
   final Widget home;
@@ -46,7 +46,7 @@ class TtobomApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: '또봄',
+      title: '첫닿음',
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: messengerKey,
       theme: ThemeData(

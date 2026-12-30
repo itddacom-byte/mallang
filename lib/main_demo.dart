@@ -31,7 +31,7 @@ Future<void> main() async {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 440),
-          child: const TtobomApp(fontFamily: 'NanumGothic'),
+          child: const CheotdaumApp(fontFamily: 'NanumGothic'),
         ),
       ),
     ),

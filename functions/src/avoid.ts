@@ -18,7 +18,7 @@ const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 /** 앱이 보내는 값과 같은 방식: +82 형식 번호의 SHA-256 */
 export const phoneDigest = (e164: string) => sha256(e164);
 export function pepper(digest: string, key: string = PHONE_PEPPER.value()): string {
-  return createHmac('sha256', key || 'ttobom-dev-only').update(digest).digest('hex').slice(0, 40);
+  return createHmac('sha256', key || 'cheotdaum-dev-only').update(digest).digest('hex').slice(0, 40);
 }
 
 const indexRef = (h: string) => db.collection('phoneIndex').doc(h);

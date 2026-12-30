@@ -13,7 +13,7 @@ plugins {
 }
 
 android {
-    namespace = "com.jaemcheo.ttobom"
+    namespace = "com.cheotdaum.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -23,7 +23,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.jaemcheo.ttobom"
+        applicationId = "com.cheotdaum.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = maxOf(flutter.minSdkVersion, 24) // 통화(flutter_webrtc)
