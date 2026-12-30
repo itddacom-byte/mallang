@@ -12,7 +12,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
     <application
-        android:label="첫닿음"
+        android:label="또봄"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

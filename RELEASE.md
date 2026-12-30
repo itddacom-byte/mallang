@@ -12,7 +12,7 @@
 - [ ] **Apple**: 조직 계정은 법인만 가능하므로 **개인** 계정으로 가입 (연 99달러). App Store 판매자 이름이 대표자 실명으로 표시됨. 법인 전환 후 조직 계정으로 앱 이전 가능
 - [ ] 두 스토어에 판매자 정보·정산 계좌·세금 정보 등록
 - [ ] 회원이 늘면: 개인정보 배상책임보험 가입, 법인 전환 검토
-- [x] 앱 고유 id: `com.cheotdaum.app` (스토어에 올린 뒤에는 못 바꿈). 바꾸려면 Android `applicationId`, iOS Bundle Identifier, `functions/.env` 의 값을 함께 바꾸고 `flutterfire configure` 를 다시 실행
+- [x] 앱 고유 id: `com.jaemcheo.ttobom` (스토어에 올린 뒤에는 못 바꿈). 바꾸려면 Android `applicationId`, iOS Bundle Identifier, `functions/.env` 의 값을 함께 바꾸고 `flutterfire configure` 를 다시 실행
 
 ## 2. 법률 문서 (스토어 심사 필수)
 
@@ -44,8 +44,8 @@
   ```
 - [ ] `functions/.env` 파일 만들기:
   ```
-  ANDROID_PACKAGE=com.cheotdaum.app
-  IOS_BUNDLE_ID=com.cheotdaum.app
+  ANDROID_PACKAGE=com.jaemcheo.ttobom
+  IOS_BUNDLE_ID=com.jaemcheo.ttobom
   APPLE_APP_ID=<App Store Connect의 숫자 앱 id>
   APPLE_ENV=Sandbox
   ```
@@ -110,7 +110,7 @@
 
 - [x] 앱 아이콘 (겹친 말풍선, `assets/icon/icon.svg`), 로고 (`assets/logo/`)
 - [ ] 스플래시 화면
-- [ ] 상표 "첫닿음" 글자 상표, 로고 상표 출원 (변리사)
+- [ ] 상표 "또봄" 글자 상표, 로고 상표 출원 (변리사)
 - [ ] 등록 문구: [STORE_LISTING.md](STORE_LISTING.md)
 - [ ] 스크린샷 (iPhone 6.9인치, Android 휴대폰)
 - [ ] 연령 등급: 두 스토어 모두 데이팅 앱은 성인 등급으로 설문 응답
@@ -121,11 +121,11 @@
 ## 6-1. 앱 서명과 빌드
 - [ ] **출시 서명 키 만들기 (한 번만, 잃어버리면 안 돼요)**
   ```bash
-  keytool -genkey -v -keystore ~/cheotdaum-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+  keytool -genkey -v -keystore ~/ttobom-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
   ```
   `android/key.properties` 파일을 만들어 적기 (git 에 올라가지 않아요):
   ```
-  storeFile=/Users/<이름>/cheotdaum-upload.jks
+  storeFile=/Users/<이름>/ttobom-upload.jks
   storePassword=<비밀번호>
   keyAlias=upload
   keyPassword=<비밀번호>

@@ -1,4 +1,4 @@
-package com.cheotdaum.app
+package com.jaemcheo.ttobom
 
 import android.os.Bundle
 import android.view.WindowManager

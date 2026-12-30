@@ -11,8 +11,8 @@ import { PRODUCTS, addHearts, db, privateRef, requireAuth, CALLABLE } from './co
 import { PLUS_PRODUCTS } from './interest';
 
 // 배포 전에 `firebase functions:secrets:set` 과 .env 로 채웁니다. README의 "인앱 결제" 참고.
-const ANDROID_PACKAGE = defineString('ANDROID_PACKAGE', { default: 'com.cheotdaum.app' });
-const IOS_BUNDLE_ID = defineString('IOS_BUNDLE_ID', { default: 'com.cheotdaum.app' });
+const ANDROID_PACKAGE = defineString('ANDROID_PACKAGE', { default: 'com.jaemcheo.ttobom' });
+const IOS_BUNDLE_ID = defineString('IOS_BUNDLE_ID', { default: 'com.jaemcheo.ttobom' });
 const APPLE_APP_ID = defineString('APPLE_APP_ID', { default: '' });
 const APPLE_ENV = defineString('APPLE_ENV', { default: 'Sandbox' }); // 출시 후 Production
 const APPLE_KEY_ID = defineSecret('APPLE_KEY_ID');
